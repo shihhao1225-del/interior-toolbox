@@ -53,6 +53,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #2
 .floors{padding-bottom:0}
 .floors .chip{border-radius:10px;font-size:16px}
 .floors .chip[aria-pressed=true]{background:var(--tape);color:var(--tapeInk);border-color:var(--tape)}
+.lineB{margin-top:12px;border:2px solid var(--line);border-radius:12px;padding:10px 12px}.lineB summary{font-weight:800;font-size:16px;cursor:pointer}
 .bg{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}.bg b{font-size:17px}.bg small{color:var(--soft);font-weight:600}.bg .bt{display:block;width:100%;box-sizing:border-box;font-size:17px;font-weight:700;margin:8px 0 0;padding:8px 10px;border-radius:9px;border:2px solid var(--line);background:var(--card);color:inherit}
 .mg{display:grid;gap:8px;margin-top:6px}
 .mg .r{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px;background:var(--bg)}
@@ -112,6 +113,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #2
 .pick span{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.66);color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:0 6px}
 .saved{display:grid;gap:10px;margin-top:10px}
 .saved img{width:100%;border-radius:10px;display:block}
+.toast .undoB{margin-left:10px;min-height:36px;padding:0 14px;border-radius:9px;border:2px solid #fff;background:transparent;color:#fff;font-weight:800;font-size:15px}
 .toast{position:fixed;left:50%;bottom:calc(90px + var(--sb));transform:translateX(-50%);background:#17181a;color:#fff;padding:8px 16px;border-radius:12px;z-index:60;font-weight:700;max-width:90vw;text-align:center}
 @media (prefers-reduced-motion:no-preference){.sheet>div{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.5}to{transform:none;opacity:1}}}
 </style>
@@ -121,7 +123,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #2
 <div class="bar"><h1>現場照片標示</h1><button type="button" id="hRestore">還原備份</button></div>
 <div class="pad">
 <form class="newcase" id="newCase"><input id="ncName" placeholder="新案子名稱，例如 信義路 3F" maxlength="40" autocomplete="off" aria-label="新案子名稱"><button class="btn pri" type="submit">新增</button></form>
-<div id="storeWarn"></div>
+<div id="storeWarn"></div><p class="note" id="storeUse"></p>
 <div class="cases" id="caseList"></div>
 <p class="note">照片和標示都存在這支手機裡，按分享才會傳出去。在 Safari 按分享鍵、選「加入主畫面」，之後從主畫面打開，工地沒訊號也能用，資料也比較不會被清掉。</p>
 </div>
@@ -179,6 +181,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fnSafe=s=>String(s).replace(/[\\/:*?"<>|\s]+/g,'_');
 function toast(t,ms=2200){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.k);toast.k=setTimeout(()=>e.hidden=true,ms)}
+/* 刪掉後 8 秒內可以按「復原」 */
+function toastUndo(t,fn){const e=$('toast');e.innerHTML=`${esc(t)} <button type="button" class="undoB">復原</button>`;e.hidden=false;clearTimeout(toast.k);let used=false;e.querySelector('button').onclick=async()=>{if(used)return;used=true;e.hidden=true;try{await fn()}catch(er){toast('復原失敗：'+er.message,4000)}};toast.k=setTimeout(()=>e.hidden=true,8000)}
 
 /* ---------- storage ---------- */
 const S={db:null,ok:false,mem:{cases:new Map(),photos:new Map(),blobs:new Map()}};
@@ -192,7 +196,16 @@ async function openDB(){
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 }
 function tx(st,mode,fn){return new Promise((res,rej)=>{const t=S.db.transaction(st,mode);const r=fn(t.objectStore(st));let out;if(r)r.onsuccess=()=>out=r.result;t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('abort'))})}
-const put=(st,v)=>S.ok?tx(st,'readwrite',s=>s.put(v)):(S.mem[st].set(v.id,v),Promise.resolve());
+const putRaw=(st,v)=>S.ok?tx(st,'readwrite',s=>s.put(v)):(S.mem[st].set(v.id,v),Promise.resolve());
+const put=(s_,v)=>{if(s_==='photos'&&v&&v.caseId)markChanged(v.caseId);return putRaw(s_,v)};
+/* 記下案子最後改動的時間，備份提醒和結案用（還原時不算） */
+function markChanged(cid){if(S.quiet)return;const now=Date.now();if(st.cs&&st.cs.id===cid)st.cs.changed=now;markChanged.t=markChanged.t||{};clearTimeout(markChanged.t[cid]);markChanged.t[cid]=setTimeout(async()=>{const c=st.cs&&st.cs.id===cid?st.cs:await get('cases',cid);if(c){c.changed=Math.max(c.changed||0,now);try{await putRaw('cases',c)}catch(e){}}},400)}
+const isFull=e=>!!e&&(e.name==='QuotaExceededError'||/quota|space|空間/i.test(e.message||''));
+const MB=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':Math.max(1,Math.round(b/1e6))+' MB';
+const standalone=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
+async function showUse(n){const e=$('storeUse');if(!e)return;e.textContent='';if(!n)return;let t=`手機裡共 ${n} 張照片`;
+ try{const est=navigator.storage&&navigator.storage.estimate?await navigator.storage.estimate():null;if(est&&est.usage){t+=`，約用了 ${MB(est.usage)}`;if(est.quota){t+=`（這裡最多約 ${MB(est.quota)}）`;if(est.usage/est.quota>.8)t+='。快滿了，請把結案的案子備份後刪掉'}}}catch(_){}
+ if(!standalone()&&!inPreview())t+='。現在是 Safari 一般分頁，太久沒打開照片可能被清掉，請加到主畫面再用';e.textContent=t+'。'}
 const del=(st,id)=>S.ok?tx(st,'readwrite',s=>s.delete(id)):(S.mem[st].delete(id),Promise.resolve());
 const get=(st,id)=>S.ok?tx(st,'readonly',s=>s.get(id)):Promise.resolve(S.mem[st].get(id));
 const all=st=>S.ok?tx(st,'readonly',s=>s.getAll()):Promise.resolve([...S.mem[st].values()]);
@@ -285,7 +298,7 @@ async function home(){
  const counts={},thumbs={};for(const p of await all('photos')){counts[p.caseId]=(counts[p.caseId]||0)+1;if(!thumbs[p.caseId]||p.no>thumbs[p.caseId].no)thumbs[p.caseId]=p}
  $('storeWarn').innerHTML=(S.ok?'':'<div class="warn">這個瀏覽器不能把照片存在手機裡，關掉畫面照片就不見了。請用 Safari 打開，或加到主畫面再用。</div>')+(inPreview()?'<div class="warn">這是試用的預覽頁。這裡的案子和主畫面版的不相通，也可能被清掉；真的案子請用放在自己網址、加到主畫面的版本，試完記得備份。</div>':'');
  $('caseList').innerHTML=st.cases.length?st.cases.map(c=>`<button class="case" type="button" data-id="${esc(c.id)}">${thumbs[c.id]?`<img alt="" src="${esc(thumbs[c.id].thumb)}">`:'<span class="ph"></span>'}<div><b>${esc(c.name)}</b><span>${counts[c.id]||0} 張照片・${esc(c.date||'')}</span></div><i>›</i></button>`).join(''):'<div class="empty">還沒有案子。上面輸入名稱，按新增。</div>';
- show('vHome');
+ show('vHome');showUse(Object.values(counts).reduce((a,b)=>a+b,0));
 }
 $('newCase').onsubmit=async e=>{e.preventDefault();const n=$('ncName').value.trim();if(!n){$('ncName').focus();return}const c={id:uid(),name:n,date:today(),spaces:defSpaces(),floors:[],next:1,used:Date.now()};await put('cases',c);$('ncName').value='';openCase(c.id)};
 $('caseList').onclick=e=>{const b=e.target.closest('.case');if(b)openCase(b.dataset.id)};
@@ -295,7 +308,7 @@ async function openCase(id){st.cs=await get('cases',id);if(!st.cs)return home();
 async function loadPhotos(){st.photos=(await photosOf(st.cs.id)).sort((a,b)=>a.no-b.no)}
 function renderCase(){
  const cs=st.cs;$('cTitle').textContent=cs.name;
- {const n=st.photos.length,b=cs.backup;let t='';if(n){if(!b)t=`這個案子還沒備份過（${n} 張）。照片只在這支手機裡，記得按「備份這個案子」。`;else if(n>b.n)t=`上次備份後多了 ${n-b.n} 張照片，記得再備份一次。`;else{const d=Math.floor((Date.now()-b.at)/864e5);if(d>=7)t=`上次備份是 ${d} 天前，之後有改標示的話記得再備份。`}}$('bkNote').innerHTML=t?`<div class="warn">${esc(t)}</div>`:''}
+ {const n=st.photos.length,b=cs.backup;let t='';if(n){if(!b)t=`這個案子還沒備份過（${n} 張）。照片只在這支手機裡，記得按「備份這個案子」。`;else if(cs.changed){if(cs.changed>b.at){const d=Math.floor((Date.now()-b.at)/864e5);t=`上次備份（${d?d+' 天前':'今天'}）之後有加照片或改標示，記得再備份一次。`}}else if(n>b.n)t=`上次備份後多了 ${n-b.n} 張照片，記得再備份一次。`;else{const d=Math.floor((Date.now()-b.at)/864e5);if(d>=7)t=`上次備份是 ${d} 天前，之後有改標示的話記得再備份。`}}$('bkNote').innerHTML=t?`<div class="warn">${esc(t)}</div>`:''}
  const fl=floorsOf(cs);if(fl.length){if(st.floor!=='全部'&&!fl.includes(st.floor))st.floor='全部'}else st.floor='全部';
  const inF=st.photos.filter(p=>st.floor==='全部'||p.floor===st.floor);
  const fc={};for(const p of st.photos)fc[p.floor]=(fc[p.floor]||0)+1;
@@ -354,29 +367,44 @@ $('addFile').onchange=async e=>{
  const files=[...e.target.files];e.target.value='';if(!files.length)return;
  let floor='';if(hasFloors()){floor=st.floor;if(floor==='全部'){floor=await pickFloor(st.cs,null);if(!floor)return}}
  let space=st.space;if(space==='全部'){space=await pickSpace(st.cs,null);if(!space)return}
- const pr=$('progress');pr.hidden=false;let ok=0,bad=0;
+ const pr=$('progress');pr.hidden=false;let ok=0,bad=0,full=0;
  for(let i=0;i<files.length;i++){pr.textContent=`加入照片 ${i+1}／${files.length}…`;
-  try{await addPhoto(files[i],space,floor);ok++}catch(err){bad++}}
+  try{await addPhoto(files[i],space,floor);ok++}catch(err){if(isFull(err)){full=files.length-i;break}bad++}}
  pr.hidden=true;await loadPhotos();st.space=space;if(floor)st.floor=floor;renderCase();
+ if(full){await sheet(`<h2>手機空間不夠</h2><p>加了 ${ok} 張，還有 ${full} 張沒加進來。</p><p>可以先把結案的案子備份後刪掉，或到 iPhone 的「設定 › 一般 › iPhone 儲存空間」清出空間，再把沒加到的照片加一次。</p><div class="acts"><button class="btn pri" type="button" data-x>知道了</button></div>`);return}
  toast(bad?`加入 ${ok} 張，${bad} 張讀不到`:`加入 ${ok} 張照片`);
 };
+/* 讀照片的拍攝時間（JPEG 的 EXIF）；讀不到就用今天 */
+function exifDate(buf){try{const v=new DataView(buf);if(v.byteLength<4||v.getUint16(0)!==0xFFD8)return null;let o=2;
+ while(o+10<v.byteLength){const m=v.getUint16(o);if((m&0xFF00)!==0xFF00)return null;if(m===0xFFDA)return null;const len=v.getUint16(o+2);
+  if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){const t=o+10,le=v.getUint16(t)===0x4949,g16=x=>v.getUint16(x,le),g32=x=>v.getUint32(x,le);
+   const find=(start,tag)=>{const n=g16(start);for(let i=0;i<n;i++){const e=start+2+i*12;if(g16(e)===tag)return e}return -1};
+   const str=e=>{const c=g32(e+4),off=c>4?t+g32(e+8):e+8;let r='';for(let i=0;i<Math.min(c-1,19);i++)r+=String.fromCharCode(v.getUint8(off+i));return r};
+   const i0=t+g32(t+4);let r='';const ex=find(i0,0x8769);if(ex>=0){const d=find(t+g32(ex+8),0x9003);if(d>=0)r=str(d)}if(!r){const d=find(i0,0x0132);if(d>=0)r=str(d)}
+   const a=r.match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/);if(!a||+a[1]<2000)return null;const date=`${a[1]}-${a[2]}-${a[3]}`;if(date>today())return null;return{date,time:`${a[4]}:${a[5]}`}}
+  o+=2+len}}catch(e){}return null}
 async function addPhoto(f,space,floor=''){
  const {im,url}=await loadImg(f);
  try{const[w,h]=fit(im.naturalWidth,im.naturalHeight,BIG);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
   const img=await (await canvasBlob(c,.88)).arrayBuffer();const orig=await f.arrayBuffer();
   const cs=st.cs;const no=cs.next||1;cs.next=no+1;await put('cases',cs);
-  const p={id:uid(),caseId:cs.id,floor,space,no,date:today(),time:hm(),w,h,marks:[],note:''};
+  const ex=exifDate(orig);
+  const p={id:uid(),caseId:cs.id,floor,space,no,date:ex?ex.date:today(),time:ex?ex.time:hm(),w,h,marks:[],note:''};if(ex)p.exif=1;
   await put('blobs',{id:p.id,img,orig,otype:f.type||'image/jpeg',oname:f.name||''});
   const tc=document.createElement('canvas');const[tw,th]=fit(w,h,THUMB);tc.width=tw;tc.height=th;tc.getContext('2d').drawImage(c,0,0,tw,th);p.thumb=tc.toDataURL('image/jpeg',.72);
-  await put('photos',p);
+  try{await put('photos',p)}catch(e){try{await del('blobs',p.id)}catch(_){}throw e}
  }finally{URL.revokeObjectURL(url)}
 }
-$('cMore').onclick=async()=>{const u=unitOf(st.cs),o=u==='cm'?'mm':'cm';const i0=await menu(st.cs.name,[['改案子名稱'],[`尺寸單位：${u}（改成 ${o}）`],[`分享的照片下方加資訊條：${STRIP?'開（按了關掉）':'關（按了打開）'}`],['刪除這個案子',1]]);if(i0==null)return;
+$('cMore').onclick=async()=>{const u=unitOf(st.cs),o=u==='cm'?'mm':'cm';const i0=await menu(st.cs.name,[['改案子名稱'],[`尺寸單位：${u}（改成 ${o}）`],[`分享的照片下方加資訊條：${STRIP?'開（按了關掉）':'關（按了打開）'}`],['結案：從這支手機刪掉這個案子',1]]);if(i0==null)return;
  if(i0===1){const yes=await confirmSheet(`改成 ${o}？`,`這個案子之後的尺寸、清單和照片資訊條都標 ${o}。已經打的數字不會自動換算，請自己確認。`,`改成 ${o}`);if(yes){st.cs.unit=o;await put('cases',st.cs);renderCase();toast('尺寸單位：'+o)}return}
  if(i0===2){STRIP=!STRIP;try{localStorage.setItem('genba-strip',STRIP?'1':'0')}catch(e){}toast(STRIP?'分享的照片下方會加資訊條':'分享的照片不加資訊條');return}
  const i=i0===3?1:0;
  if(i===0){const n=await ask('案子名稱',{value:st.cs.name});if(n){st.cs.name=n;await put('cases',st.cs);renderCase()}}
- if(i===1){const yes=await confirmSheet('刪除這個案子？',`「${st.cs.name}」的 ${st.photos.length} 張照片和標示都會從這支手機刪掉，不能復原。要留的話先按「備份這個案子」。`);if(yes){for(const p of st.photos){await del('photos',p.id);await del('blobs',p.id)}await del('cases',st.cs.id);st.space=null;home();toast('已刪除')}}};
+ if(i===1){const n=st.photos.length,b=st.cs.backup,cur=n===0||!!(b&&(st.cs.changed?st.cs.changed<=b.at:n<=b.n));let yes=false;
+  if(cur){const d=b?new Date(b.at):null;yes=await confirmSheet('結案，從這支手機刪掉？',n?`「${st.cs.name}」的 ${n} 張照片在 ${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())} 備份過，之後沒有再改。刪掉後要用那個備份檔才能還原，請先確認備份檔已經存到雲端硬碟或電腦。`:`「${st.cs.name}」沒有照片。`,'刪掉這個案子')}
+  else{const k=await menu(`「${st.cs.name}」還沒有最新的備份`,[['先備份'],['不備份，直接刪掉（找不回來）',1]]);if(k==null)return;if(k===0){await backupCase();return}
+   yes=await confirmSheet('真的不備份就刪掉？',`${n} 張照片和標示都會從這支手機刪掉，找不回來。`,'刪掉')}
+  if(yes){for(const p of st.photos){await del('photos',p.id);await del('blobs',p.id)}await del('cases',st.cs.id);st.space=null;home();toast('已刪除')}}};
 
 /* ---------- editor ---------- */
 const ed={p:null,im:null,marks:[],undo:[],tool:'move',col:COLS[0],sel:-1,view:{s:1,x:0,y:0},draft:null,pts:new Map(),pinch:null,pan:null,drag:null,dpr:1,saveT:0};
@@ -410,12 +438,14 @@ $('eMore').onclick=async()=>{const p=ed.p;const F=hasFloors();const items=[['存
  if(i===1){const n=await sheet(`<h2>這張照片的說明</h2><form id="nF"><textarea id="nV" rows="3" maxlength="200" placeholder="例如 冷氣排水要改走天花">${esc(p.note||'')}</textarea><div class="acts"><button class="btn" type="button" data-x>取消</button><button class="btn pri" type="submit">確定</button></div></form>`,(el,close)=>{const t=el.querySelector('#nV');t.focus();el.querySelector('#nF').onsubmit=e=>{e.preventDefault();close(t.value.trim())}});if(n!=null){p.note=n;await put('photos',p)}}
  if(i===2){const b=await get('blobs',p.id);const f=new File([b.orig],`${fnSafe(st.cs.name)}_${fnSafe(where(p))}_照片${p.no}_原圖.${(b.otype||'').includes('png')?'png':'jpg'}`,{type:b.otype||'image/jpeg'});await offerFiles([f],'',`照片${p.no} 原圖`)}
  if(i===3&&ed.marks.length){pushUndo();ed.marks=[];ed.sel=-1;selUI();changed();draw()}
- if(i===4){const yes=await confirmSheet('刪除這張照片？',`${plabel(p)} 和上面的標示會從這支手機刪掉。`);if(yes){clearTimeout(ed.saveT);ed.saveT=0;await del('photos',p.id);await del('blobs',p.id);imgCache.delete(p.id);const l=shown();const k=l.findIndex(x=>x.id===p.id);await loadPhotos();const nl=shown();if(nl.length){openEditor(nl[Math.min(k,nl.length-1)].id)}else{$('ed').hidden=true;document.body.style.overflow='';renderCase()}toast('已刪除')}}
+ if(i===4){const yes=await confirmSheet('刪除這張照片？',`${plabel(p)} 和上面的標示會從這支手機刪掉。`);if(yes){clearTimeout(ed.saveT);ed.saveT=0;const keepP={...p},keepB=await get('blobs',p.id);await del('photos',p.id);await del('blobs',p.id);markChanged(p.caseId);imgCache.delete(p.id);const l=shown();const k=l.findIndex(x=>x.id===p.id);await loadPhotos();const nl=shown();if(nl.length){openEditor(nl[Math.min(k,nl.length-1)].id)}else{$('ed').hidden=true;document.body.style.overflow='';renderCase()}toastUndo(`已刪除${plabel(keepP)}`,async()=>{await putRaw('blobs',keepB);await put('photos',keepP);imgCache.delete(keepP.id);if(st.cs&&st.cs.id===keepP.caseId){await loadPhotos();renderCase()}toast('已復原')})}}
 };
 function pushUndo(){ed.undo.push(JSON.parse(JSON.stringify(ed.marks)));if(ed.undo.length>60)ed.undo.shift()}
 function changed(){ed.p.marks=JSON.parse(JSON.stringify(ed.marks));clearTimeout(ed.saveT);const p=ed.p;ed.saveT=setTimeout(()=>save(p),500)}
 async function save(p){ed.saveT=0;try{p.thumb=await makeThumb(p);await put('photos',p)}catch(e){toast('存檔失敗：'+e.message)}}
 async function flush(){if(ed.saveT){clearTimeout(ed.saveT);await save(ed.p)}}
+/* 接電話、切到別的 App、鎖螢幕：馬上把正在畫的存起來 */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});window.addEventListener('pagehide',()=>{flush()});
 function selUI(){const on=ed.sel>=0;renderTools();$('eSel').hidden=!on;if(on){const m=ed.marks[ed.sel];$('sEdit').hidden=!(m.t==='dim'||m.t==='text');$('sEdit').textContent=m.t==='dim'?'改數字':'改文字'}}
 $('sDel').onclick=()=>{if(ed.sel<0)return;pushUndo();ed.marks.splice(ed.sel,1);ed.sel=-1;selUI();changed();draw()};
 $('sEdit').onclick=async()=>{const m=ed.marks[ed.sel];if(!m)return;if(m.t==='dim'){const r=await dimSheet(m);if(r){pushUndo();Object.assign(ed.marks[ed.sel],r);changed();draw()}}else if(m.t==='text'){const s=await textSheet(m.s);if(s){pushUndo();ed.marks[ed.sel].s=s;changed();draw()}}};
@@ -529,11 +559,20 @@ async function makeZip(name,entries){const d=new Date(),dt=((d.getHours()<<11)|(
  const parts=[],cen=[];let off=0;
  for(const e of entries){const data=ArrayBuffer.isView(e.data)?new Uint8Array(e.data.buffer,e.data.byteOffset,e.data.byteLength):new Uint8Array(await e.data.arrayBuffer());const fn=enc.encode(e.name),crc=crc32(data);
   const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,fn.length,true);h.setUint16(28,0,true);
-  parts.push(new Uint8Array(h.buffer),fn,data);
+  parts.push(new Uint8Array(h.buffer),fn,ArrayBuffer.isView(e.data)?data:e.data);
   const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,fn.length,true);c.setUint32(42,off,true);
   cen.push(new Uint8Array(c.buffer),fn);off+=30+fn.length+data.length}
  const cs=cen.reduce((a,u)=>a+u.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,entries.length,true);e.setUint16(10,entries.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
  return new File([...parts,...cen,new Uint8Array(e.buffer)],name,{type:'application/zip'})}
+
+/* 讀這個工具自己做的 zip（不壓縮的那種） */
+async function readZip(f){const tail=Math.min(f.size,66000);const tb=new DataView(await f.slice(f.size-tail).arrayBuffer());let e=-1;for(let i=tail-22;i>=0;i--)if(tb.getUint32(i,true)===0x06054b50){e=i;break}if(e<0)throw new Error('讀不到這個 zip');
+ const n=tb.getUint16(e+10,true),cs=tb.getUint32(e+12,true),co=tb.getUint32(e+16,true);const cd=new DataView(await f.slice(co,co+cs).arrayBuffer());const dec=new TextDecoder(),out={};let o=0;
+ for(let k=0;k<n;k++){if(cd.getUint32(o,true)!==0x02014b50)throw new Error('zip 壞了');const meth=cd.getUint16(o+10,true),size=cd.getUint32(o+20,true),nl=cd.getUint16(o+28,true),xl=cd.getUint16(o+30,true),cl=cd.getUint16(o+32,true),lo=cd.getUint32(o+42,true);
+  const name=dec.decode(new Uint8Array(cd.buffer,o+46,nl));o+=46+nl+xl+cl;if(name.endsWith('/'))continue;
+  if(meth!==0)throw new Error('這個 zip 被電腦重新壓縮過，請用工具當初做出來的那個檔');
+  const lh=new DataView(await f.slice(lo,lo+30).arrayBuffer());const st0=lo+30+lh.getUint16(26,true)+lh.getUint16(28,true);out[name]=f.slice(st0,st0+size)}
+ return out}
 
 /* 交出一個檔案：在 Claude 裡用 Claude 的存檔；自己的網址用手機分享選單；都不行就下載 */
 async function deliver(f){
@@ -560,18 +599,14 @@ async function offerFiles(files,text,title,opts={}){
  const short=f=>f.name.replace(/\.[a-z]+$/i,'').split('_').slice(1).join(' ')||f.name;
  const G=opts.line&&isImg&&opts.line.length===n?botGroups(opts.line):null;
  const bChips=(arr,id,cur)=>`<div class="chips" id="${id}">`+arr.map(x=>`<button type="button" class="chip" data-v="${esc(x)}" aria-pressed="${x===cur}">${esc(x)}</button>`).join('')+'</div>';
- const bWarn=(g,t)=>{const w=[];if(!BOTSEL.w)w.push('還沒選工項，這批會進「未分類」。');
-  const sp=g.space?botSpace(g.space):null;if(g.space&&!sp)w.push(`機器人預設不認得「${esc(g.space)}」。要在機器人試算表「群組」頁的「這案的空間名稱」加上它，不然這批會沿用你上一次標的空間。`);else if(sp&&sp!==botNorm(g.space))w.push(`機器人會把「${esc(g.space)}」記成「${esc(sp)}」。`);
-  if(botNorm(t).length>30)w.push('標籤超過 30 字，機器人不會當成標籤，請把空間名稱改短。');return w.map(x=>`<p class="note">⚠︎ ${x}</p>`).join('')};
- const bGroupHTML=()=>G.map((g,i)=>{const t=botTag(g);return `<div class="bg"><b>${esc([g.floor,g.space||'沒分空間'].filter(Boolean).join(' '))}</b> <small>${esc(g.date)}・${g.idx.length} 張</small><input class="bt" readonly value="${esc(t)}" aria-label="標籤"><div class="acts"><button class="btn" type="button" data-bc="${i}">1 複製標籤</button>${shareOK?`<button class="btn pri" type="button" data-bs="${i}">2 分享這 ${g.idx.length} 張</button>`:''}</div>${bWarn(g,t)}</div>`}).join('');
+ const bGroupHTML=()=>G.map((g,i)=>{const t=botTag(g);return `<div class="bg"><b>${esc([g.floor,g.space||'沒分空間'].filter(Boolean).join(' '))}</b> <small>${esc(g.date)}・${g.idx.length} 張</small><input class="bt" readonly value="${esc(t)}" aria-label="標籤"><div class="acts"><button class="btn" type="button" data-bc="${i}">1 複製標籤</button>${shareOK?`<button class="btn pri" type="button" data-bs="${i}">2 分享這 ${g.idx.length} 張</button>`:''}</div>${botNorm(t).length>30?'<p class="note">⚠︎ 標籤超過 30 字，請把空間名稱改短。</p>':''}</div>`}).join('');
  let body='',ok=false;const tip=isImg?'<p class="note">傳 LINE 時選「原始畫質」，數字比較清楚。</p>':'';
- if(G)body+=`<h3>傳到 LINE 施工照群組（機器人整理）</h3><p class="note">機器人看「標籤」把照片分到 施工照／案名／工項。每一批：先在群組貼上標籤送出，再分享照片。順序反了也可以，30 分鐘內它會往回套到你還沒標工項的照片。</p>`+
-  (G.length>1?`<p class="note">這次有 ${G.length} 批（不同空間或不同天要分開傳，因為一行標籤會套到你 30 分鐘內傳的所有照片）。</p>`:'')+(G.some(g=>g.floor)?'<p class="note">機器人不分樓層，樓層只會留在照片下方的資訊條。</p>':'')+
+ if(G)body+=`<details class="lineB"><summary>分批傳到 LINE 群組（每批先貼一行工項標籤）</summary><p class="note">照片照「空間＋日期」分成 ${G.length} 批。每批先按「1 複製標籤」到群組貼上送出，再按「2 分享」，群組裡比較好找哪一批是什麼。格式跟施工照機器人一樣，之後裝回機器人也能直接用。</p>`+
   `<p class="note">工項</p>${bChips(BOT_WORK,'bW',BOTSEL.w)}<p class="note">階段</p>${bChips(BOT_STAGE,'bS',BOTSEL.s)}<div id="bG" class="list"></div>`+
-  (shareOK?'':`<p class="warn">這裡不能一次分享多張照片。用加到主畫面的那一份就可以；在這裡請先複製標籤貼到群組，再用下面「一張一張存」，到 LINE 一次選好送出。</p>`);
- if(many){body+=`<h3>${G?'給業主或自己留存：':''}一次交出全部 ${n} 張</h3><div class="list">`+(can?`<button class="btn pri" type="button" id="oShare">一次分享 ${n} 張照片（LINE 一次收到）</button>`:'')+
+  (shareOK?'':`<p class="warn">這裡不能一次分享多張照片。用加到主畫面的那一份就可以；在這裡請先複製標籤貼到群組，再用下面「一張一張存」，到 LINE 一次選好送出。</p>`)+'</details>';
+ if(many){body+=`<h3>一次交出全部 ${n} 張</h3><div class="list">`+(can?`<button class="btn pri" type="button" id="oShare">一次分享 ${n} 張照片（LINE 一次收到）</button>`:'')+
   `<button class="btn${can?'':' pri'}" type="button" id="oPdf">做成一個 PDF（第一頁是尺寸清單，一頁一張）</button><button class="btn" type="button" id="oZip">打包成 zip（存到雲端硬碟或電腦用）</button></div>`+tip+
-  `<p class="note">PDF 用 LINE 傳是「檔案」，畫質不會被壓；LINE 的檔案放久了可能下載不到，正式紀錄請另存雲端硬碟。</p>`+(G?'<p class="note">施工照機器人只存照片和影片，PDF、zip 傳進群組不會被存。</p>':'')}
+  `<p class="note">PDF 用 LINE 傳是「檔案」，畫質不會被壓；LINE 的檔案放久了可能下載不到，正式紀錄請另存雲端硬碟。</p>`}
  else if(can)body+=`<div class="acts"><button class="btn pri" type="button" id="oShare">打開分享（LINE、存到相簿）</button></div>`+tip;
  if(!can||many){
   if(DL){body+=(many?`<h3>或一張一張存</h3>`:`<p>按下去後會先問你要不要存。用 iPhone 的 Claude App 會跳出分享選單，可以選 LINE 或「儲存影像」。</p>`+tip);
@@ -600,21 +635,39 @@ async function offerFiles(files,text,title,opts={}){
 /* ---------- backup ---------- */
 const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 const unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
-$('cBackup').onclick=async()=>{await loadPhotos();if(!st.photos.length){toast('還沒有照片');return}
- const b=$('cBackup');b.disabled=true;b.textContent='準備備份…';
- try{const photos=[];for(const p of st.photos){const bl=await get('blobs',p.id);const {thumb,...meta}=p;photos.push({...meta,img:b64(bl.img)})}
-  const data={kind:'現場照片標示備份',ver:1,saved:today()+' '+hm(),case:st.cs,photos};
-  const f=new File([JSON.stringify(data)],`${fnSafe(st.cs.name)}_照片備份_${today()}.json`,{type:'application/json'});
-  if(await offerFiles([f],'',`備份「${st.cs.name}」`)){st.cs.backup={at:Date.now(),n:st.photos.length};await put('cases',st.cs);renderCase()}
- }catch(e){toast('備份失敗：'+e.message)}finally{b.disabled=false;b.textContent='備份這個案子'}};
-$('hRestore').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{const f=i.files[0];if(!f)return;
- try{const d=JSON.parse(await f.text());if(d.kind!=='現場照片標示備份'||!d.case||!Array.isArray(d.photos))throw new Error('這不是照片標示的備份檔');
+const pad3=n=>String(n).padStart(3,'0');
+async function backupCase(){await flush();await loadPhotos();if(!st.photos.length){toast('還沒有照片');return false}
+ let img=0,orig=0;for(const p of st.photos){const bl=await get('blobs',p.id);if(!bl)continue;img+=bl.img.byteLength;if(bl.orig&&bl.orig!==bl.img&&bl.orig.byteLength)orig+=bl.orig.byteLength}
+ const n=st.photos.length,light=img*2.2,fullSz=light+orig;
+ const k=await menu(`備份「${st.cs.name}」（${n} 張）`,[[`完整備份：含原始照片，約 ${MB(fullSz)}`],[`輕量備份：不含原始照片，約 ${MB(light)}`]]);if(k==null)return false;const full=k===0;
+ const b=$('cBackup');b.disabled=true;
+ try{const entries=[],photos=[];
+  for(let i=0;i<n;i++){const p=st.photos[i];b.textContent=`準備備份 ${i+1}／${n}…`;const bl=await get('blobs',p.id);if(!bl)continue;const base=`${pad3(p.no)}_${fnSafe(where(p))}`;const {thumb,...meta}=p;const files={img:`照片/${base}.jpg`,view:`有標示/${base}.jpg`};
+   entries.push({name:files.img,data:new Blob([bl.img],{type:'image/jpeg'})});
+   if(full&&bl.orig&&bl.orig!==bl.img&&bl.orig.byteLength){const ext=(bl.otype||'').includes('png')?'png':(bl.otype||'').includes('hei')?'heic':'jpg';files.orig=`原始照片/${base}.${ext}`;entries.push({name:files.orig,data:new Blob([bl.orig])})}
+   const c=await exportPhoto(p);entries.push({name:files.view,data:await canvasBlob(c,.85)});
+   photos.push({...meta,files,otype:bl.otype||'',oname:bl.oname||''})}
+  const data={kind:'現場照片標示備份',ver:2,full,saved:today()+' '+hm(),case:st.cs,photos};
+  const readme=`現場照片標示的備份：${st.cs.name}\n備份時間：${data.saved}\n${full?'完整備份（含原始照片）':'輕量備份（不含原始照片）'}\n\n有標示/：畫好標示的照片，電腦直接打開看\n照片/：標示用的照片（還原要用）\n${full?'原始照片/：手機拍的原檔\n':''}備份資料.json：案子、空間、標示、尺寸\n\n要還原：在工具首頁按「還原備份」，選這個 zip。\n請不要解壓後再重新壓縮，工具會讀不到。\n`;
+  b.textContent='打包中…';
+  const f=await makeZip(`${fnSafe(st.cs.name)}_照片備份_${today()}${full?'':'_輕量'}.zip`,[{name:'讀我.txt',data:enc.encode(readme)},{name:'備份資料.json',data:enc.encode(JSON.stringify(data))},...entries]);
+  b.disabled=false;b.textContent='備份這個案子';
+  if(await offerFiles([f],'',`備份「${st.cs.name}」`)){st.cs.backup={at:Date.now(),n,full};await putRaw('cases',st.cs);renderCase();return true}
+ }catch(e){toast(isFull(e)?'手機空間不夠，做不出備份檔':'備份失敗：'+e.message,4000)}finally{b.disabled=false;b.textContent='備份這個案子'}
+ return false}
+$('cBackup').onclick=()=>backupCase();
+$('hRestore').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.zip,.json,application/zip,application/json';i.onchange=async()=>{const f=i.files[0];if(!f)return;
+ try{let d,getImg,getOrig;const head=new Uint8Array(await f.slice(0,2).arrayBuffer());
+  if(head[0]===0x50&&head[1]===0x4B){const z=await readZip(f);if(!z['備份資料.json'])throw new Error('這不是照片標示的備份檔');d=JSON.parse(await z['備份資料.json'].text());
+   getImg=async q=>{const x=z[q.files&&q.files.img];if(!x)throw new Error('備份裡少了照片 '+q.no);return x.arrayBuffer()};getOrig=async(q,img)=>{const x=q.files&&q.files.orig&&z[q.files.orig];return x?x.arrayBuffer():img}}
+  else{d=JSON.parse(await f.text());getImg=async q=>unb64(q.img);getOrig=async(q,img)=>img}
+  if(d.kind!=='現場照片標示備份'||!d.case||!Array.isArray(d.photos))throw new Error('這不是照片標示的備份檔');
   const exist=await get('cases',d.case.id);let cs={floors:[],...d.case};
   if(exist){const k=await menu(`手機裡已經有「${exist.name}」`,[['另外存成一個新案子'],['覆蓋手機裡的這個案子',1]]);if(k==null)return;if(k===0){cs.id=uid();cs.name=cs.name+'（還原）'}else{const old=await photosOf(exist.id);for(const p of old){await del('photos',p.id);await del('blobs',p.id)}}}
-  toast('還原中…',60000);cs.used=Date.now();await put('cases',cs);
-  for(const q of d.photos){const {img,...p}=q;p.caseId=cs.id;if(cs.id!==d.case.id)p.id=uid();const buf=unb64(img);await put('blobs',{id:p.id,img:buf,orig:buf,otype:'image/jpeg',oname:''});st.cs=cs;p.thumb='';imgCache.delete(p.id);p.thumb=await makeThumb(p);await put('photos',p)}
+  S.quiet=true;toast('還原中…',60000);cs.used=Date.now();delete cs.changed;cs.backup={at:Date.now(),n:d.photos.length,full:!!d.full};await putRaw('cases',cs);let k=0;
+  for(const q of d.photos){const {img:_i,files,otype,oname,...p}=q;p.caseId=cs.id;if(cs.id!==d.case.id)p.id=uid();const buf=await getImg(q);const ob=await getOrig(q,buf);await putRaw('blobs',{id:p.id,img:buf,orig:ob,otype:ob===buf?'image/jpeg':(otype||'image/jpeg'),oname:oname||''});st.cs=cs;p.thumb='';imgCache.delete(p.id);p.thumb=await makeThumb(p);await putRaw('photos',p);k++;toast(`還原中… ${k}／${d.photos.length}`,60000)}
   toast(`已還原 ${d.photos.length} 張照片`);st.space=null;st.floor='全部';openCase(cs.id);
- }catch(e){toast('還原失敗：'+e.message,4000)}};i.click()};
+ }catch(e){toast(isFull(e)?'手機空間不夠，還原沒有完成':'還原失敗：'+e.message,5000)}finally{S.quiet=false}};i.click()};
 
 /* ---------- start ---------- */
 (async()=>{await openDB();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}await home();
