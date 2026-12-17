@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>室內設計工具箱</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1e2023);--ink:light-dark(#17181a,#eceef0);--mute:light-dark(#5b5f66,#a3a8b0);--line:light-dark(#d4d6da,#30343a);--acc:#ff4f00;--ok:light-dark(#1d7a46,#4cc488);--wait:light-dark(#9a5b00,#f0b25a);--plan:light-dark(#3a5fb0,#8fb0f5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header,main{max-width:1240px;margin:auto;padding:0 16px}
+header{padding-top:28px;padding-bottom:8px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 8px;font-weight:900}
+header p{margin:0;color:var(--mute);max-width:60ch}
+nav{display:flex;gap:8px;overflow-x:auto;padding:16px 0}
+nav a{flex:none;padding:10px 14px;border-radius:999px;background:var(--card);color:var(--ink);text-decoration:none;border:1px solid var(--line);font-weight:500;font-size:15px}
+nav a:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;padding-bottom:16px}
+.card{background:var(--card);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);scroll-margin-top:16px}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:start}
+h2{margin:0;font-size:22px;line-height:1.2}
+.tag{flex:none;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;border:1.5px solid currentColor}
+.ok{color:var(--ok)}.wait{color:var(--wait)}.plan{color:var(--plan)}
+.use{margin:0}
+.next{margin:0;font-size:15px;color:var(--mute)}.next b{color:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px;border:1.5px solid var(--line);color:var(--ink)}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.note{font-size:13px;color:var(--mute);margin:0}
+section h3{font-size:24px;margin:24px 0 10px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+th{font-size:14px;color:var(--mute);font-weight:500}
+ol{padding-left:1.3em;margin:0 0 32px}ol li{margin:6px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute)}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header><h1>室內設計工具箱</h1><p>每個工具一格。手機上能直接打開的是「現場照片標示」；電腦工具的程式在私人倉庫。</p></header>
+<main>
+<nav id="nav"></nav>
+<div class="grid" id="grid"></div>
+<section><h3>總覽</h3>
+<table class="stack"><thead><tr><th>工具</th><th>在哪裡用</th><th>怎麼打開</th></tr></thead><tbody id="tb"></tbody></table>
+<p class="note" style="margin:16px 0 32px">這是公開頁面，只放能公開的東西。程式碼、雲端硬碟下載和流程說明都在私人的地方，這裡不放連結。</p>
+</section>
+</main>
+<script>
+{
+const T=[
+{id:'photo',n:'現場照片標示',where:'手機（iPhone）',u:'工地拍照後直接標尺寸、樓層、空間，沒訊號也能用。可一次分享全部到 LINE、做成 PDF 或打包 zip。',how:'按下面按鈕，用 Safari 打開後「加入主畫面」',b:[['打開現場照片標示','genba-photo/',1]]},
+{id:'measure',n:'丈量自動畫工具',where:'電腦（Windows）',u:'手繪丈量照片 → AutoCAD 施工圖 DXF，含尺寸、門窗圓圈、客戶簡報頁。',how:'電腦上的工具資料夾',b:[]},
+{id:'3d',n:'平面圖轉 3D',where:'電腦（Windows）',u:'設計好的平面 DXF → 可旋轉的 3D 網頁，和 SketchUp 能匯入的檔。',how:'電腦上的工具資料夾',b:[]}
+];
+const e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+document.getElementById('nav').innerHTML=T.map(t=>`<a href="#${t.id}">${e(t.n)}</a>`).join('');
+document.getElementById('grid').innerHTML=T.map(t=>`<article class="card" id="${t.id}"><div class="top"><h2>${e(t.n)}</h2><span class="tag plan">${e(t.where)}</span></div><p class="use">${e(t.u)}</p><p class="next"><b>怎麼打開：</b>${e(t.how)}</p>${t.b.length?`<div class="btns">${t.b.map(x=>`<a class="btn${x[2]?' main':''}" href="${x[1]}">${e(x[0])}</a>`).join('')}</div>`:''}</article>`).join('');
+document.getElementById('tb').innerHTML=T.map(t=>`<tr><td><a href="#${t.id}" style="color:inherit;font-weight:700">${e(t.n)}</a></td><td>${e(t.where)}</td><td>${e(t.how)}</td></tr>`).join('');
+}
+</script>
+</body></html>

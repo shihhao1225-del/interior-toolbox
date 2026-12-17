@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>現場照片標示</title>
+<meta name="claude:search" content="給室內設計現場用的手機工具：照案子、樓層和空間分類拍照，在照片上畫箭頭、尺寸線、圈選和文字，手打尺寸數字，自動整理成每張照片的尺寸清單，再分享到 LINE 或存起來。黃色捲尺色的標題列，深色的照片編輯畫面，底下一排工具按鈕。像工地照片標註 App、現場丈量紀錄或照片尺寸註記工具。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="照片標示">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ffc21a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#121316);--card:light-dark(#ffffff,#1d1f23);--ink:light-dark(#17181a,#f1f1ee);--soft:light-dark(#5d6168,#a9adb4);--line:light-dark(#dcdad3,#33363c);--tape:#ffc21a;--tapeInk:#1d1a12;--red:#e5242b;--ok:light-dark(#1f8a4c,#3cc47a);
+--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #2f6fed;outline-offset:2px}
+[hidden]{display:none!important}
+.view{min-height:100%;padding-bottom:calc(24px + var(--sb))}
+.bar{position:sticky;top:0;z-index:5;background:var(--tape);color:var(--tapeInk);padding:calc(10px + var(--st)) calc(14px + var(--sr)) 10px calc(14px + var(--sl));display:flex;align-items:center;gap:10px;min-height:56px}
+.bar h1{font-size:20px;margin:0;font-weight:800;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar button{background:rgba(29,26,18,.12);border:0;border-radius:10px;min-height:44px;min-width:44px;padding:0 12px;font-weight:700;color:var(--tapeInk)}
+.pad{padding:14px calc(14px + var(--sr)) 0 calc(14px + var(--sl));max-width:900px;margin:0 auto}
+.note{color:var(--soft);font-size:14px;margin:8px 0 0}
+.warn{background:light-dark(#fff1d6,#3a2c10);border:2px solid #e3a21a;border-radius:12px;padding:10px 12px;font-size:15px;margin-top:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font-weight:800;font-size:18px;margin-top:14px;position:relative;overflow:hidden}
+.big input{position:absolute;inset:0;opacity:0;font-size:16px}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.red{color:var(--red);border-color:var(--red)}
+.cases{display:grid;gap:10px;margin-top:14px}
+.case{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px;text-align:left;width:100%}
+.case img,.case .ph{width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--line)}
+.case b{display:block;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.case span{color:var(--soft);font-size:14px}
+.case i{font-style:normal;font-weight:800;font-size:22px;color:var(--soft)}
+.newcase{display:flex;gap:8px;margin-top:14px}
+.newcase input{flex:1;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:15px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip small{font-weight:600;opacity:.7;margin-left:4px}
+.chip.add{border-style:dashed;color:var(--soft)}
+.floors{padding-bottom:0}
+.floors .chip{border-radius:10px;font-size:16px}
+.floors .chip[aria-pressed=true]{background:var(--tape);color:var(--tapeInk);border-color:var(--tape)}
+.bg{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}.bg b{font-size:17px}.bg small{color:var(--soft);font-weight:600}.bg .bt{display:block;width:100%;box-sizing:border-box;font-size:17px;font-weight:700;margin:8px 0 0;padding:8px 10px;border-radius:9px;border:2px solid var(--line);background:var(--card);color:inherit}
+.mg{display:grid;gap:8px;margin-top:6px}
+.mg .r{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px;background:var(--bg)}
+.mg .r b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mg .r small{color:var(--soft);font-weight:600;margin-left:6px}
+.mg .r button{min-height:40px;min-width:44px;padding:0 10px;border-radius:9px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
+.mg .r button.red{color:var(--red);border-color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.tile{position:relative;border:0;padding:0;border-radius:12px;overflow:hidden;background:var(--line);aspect-ratio:4/3;width:100%}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile span{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.66);color:#fff;font-size:13px;font-weight:700;border-radius:8px;padding:1px 8px}
+.tile em{position:absolute;right:6px;top:6px;background:var(--red);color:#fff;font-style:normal;font-size:12px;font-weight:800;border-radius:8px;padding:0 7px}
+.empty{text-align:center;color:var(--soft);padding:30px 10px;border:2px dashed var(--line);border-radius:14px;margin-top:12px}
+.foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.foot .btn{width:100%}
+
+/* editor */
+#ed{position:fixed;inset:0;background:#0d0e10;color:#f1f1ee;display:flex;flex-direction:column;z-index:20}
+#ed .top{display:flex;align-items:center;gap:6px;padding:calc(6px + var(--st)) calc(8px + var(--sr)) 6px calc(8px + var(--sl));background:#17181a}
+#ed .top b{flex:1;text-align:center;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ed .top button,#ed .sel button{min-height:44px;min-width:44px;padding:0 10px;border:0;border-radius:10px;background:#2a2c31;color:#f1f1ee;font-weight:700}
+#stage{flex:1;position:relative;overflow:hidden;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#ed .sel{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;display:flex;gap:8px;background:rgba(23,24,26,.92);padding:6px;border-radius:14px}
+#ed .hint{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:rgba(23,24,26,.85);border-radius:10px;padding:4px 12px;font-size:14px;pointer-events:none;white-space:nowrap}
+#ed .tools{display:flex;gap:4px;padding:6px calc(6px + var(--sr)) calc(6px + var(--sb)) calc(6px + var(--sl));background:#17181a;overflow-x:auto;align-items:center}
+.tool{flex:1 0 56px;min-height:56px;border:0;border-radius:12px;background:transparent;color:#cfd2d6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700}
+.tool svg{width:24px;height:24px}
+.tool[aria-pressed=true]{background:var(--tape);color:var(--tapeInk)}
+.cols{display:flex;gap:6px;padding:0 6px;flex:none}
+.col{width:34px;height:34px;border-radius:50%;border:3px solid #444;padding:0}
+.col[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--tape)}
+.sep{width:1px;align-self:stretch;background:#33363c;flex:none}
+
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--card);color:var(--ink);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px calc(16px + var(--sr)) calc(16px + var(--sb)) calc(16px + var(--sl));max-height:88vh;overflow:auto}
+.sheet h2{font-size:20px;margin:0 0 10px}
+.sheet label{display:block;font-weight:700;font-size:15px;margin-top:10px}
+.sheet input,.sheet textarea{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:8px 12px;font-size:16px;margin-top:4px}
+.sheet input.num{font-size:28px;font-weight:800;letter-spacing:.02em}
+.sheet .qs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sheet .qs button{min-height:38px;padding:0 12px;border-radius:999px;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:14px}
+.sheet .acts{display:flex;gap:10px;margin-top:16px}
+.sheet .acts .btn{flex:1;min-height:50px}
+.sheet .list{display:grid;gap:8px}
+.sheet h3{font-size:16px;margin:16px 0 8px}
+.sheet .list .btn{width:100%;text-align:left}
+.sheet p{margin:6px 0}
+
+/* list view */
+.out{white-space:pre-wrap;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;margin-top:12px;user-select:text;-webkit-user-select:text}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:10px}
+.pick label{position:relative;display:block;border-radius:10px;overflow:hidden;aspect-ratio:4/3;background:var(--line)}
+.pick img{width:100%;height:100%;object-fit:cover;display:block}
+.pick input{position:absolute;top:6px;left:6px;width:24px;height:24px;margin:0}
+.pick span{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.66);color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:0 6px}
+.saved{display:grid;gap:10px;margin-top:10px}
+.saved img{width:100%;border-radius:10px;display:block}
+.toast{position:fixed;left:50%;bottom:calc(90px + var(--sb));transform:translateX(-50%);background:#17181a;color:#fff;padding:8px 16px;border-radius:12px;z-index:60;font-weight:700;max-width:90vw;text-align:center}
+@media (prefers-reduced-motion:no-preference){.sheet>div{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.5}to{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+<div id="vHome" class="view">
+<div class="bar"><h1>現場照片標示</h1><button type="button" id="hRestore">還原備份</button></div>
+<div class="pad">
+<form class="newcase" id="newCase"><input id="ncName" placeholder="新案子名稱，例如 信義路 3F" maxlength="40" autocomplete="off" aria-label="新案子名稱"><button class="btn pri" type="submit">新增</button></form>
+<div id="storeWarn"></div>
+<div class="cases" id="caseList"></div>
+<p class="note">照片和標示都存在這支手機裡，按分享才會傳出去。在 Safari 按分享鍵、選「加入主畫面」，之後從主畫面打開，工地沒訊號也能用，資料也比較不會被清掉。</p>
+</div>
+</div>
+
+<div id="vCase" class="view" hidden>
+<div class="bar"><button type="button" id="cBack" aria-label="回案子列表">‹ 案子</button><h1 id="cTitle"></h1><button type="button" id="cMore">更多</button></div>
+<div class="pad">
+<div class="chips floors" id="fChips" role="group" aria-label="樓層"></div>
+<div class="chips" id="chips" role="group" aria-label="空間"></div>
+<label class="big" id="addLbl"><span id="addTxt">＋ 加照片（可一次選多張）</span><input type="file" id="addFile" accept="image/*" multiple aria-label="加照片"></label>
+<div id="progress" class="note" hidden></div>
+<div class="grid" id="grid"></div>
+<div id="bkNote"></div>
+<div class="foot"><button class="btn pri" type="button" id="cList">尺寸清單與分享</button><button class="btn" type="button" id="cBackup">備份這個案子</button></div>
+</div>
+</div>
+
+<div id="vList" class="view" hidden>
+<div class="bar"><button type="button" id="lBack">‹ 照片</button><h1>尺寸清單</h1></div>
+<div class="pad">
+<div class="chips floors" id="lfChips" role="group" aria-label="要列的樓層"></div>
+<div class="chips" id="lChips" role="group" aria-label="要列的空間"></div>
+<div class="out" id="lText"></div>
+<div class="foot"><button class="btn" type="button" id="lCopy">複製清單</button><button class="btn pri" type="button" id="lShare">分享照片</button></div>
+<p class="note">傳 LINE：先按「分享照片」選 LINE 傳照片，再按「複製清單」到 LINE 貼上。分享時也可以選「儲存影像」存進相簿。</p>
+<div class="row" style="margin-top:6px"><button class="btn" type="button" id="lAll">全選</button><button class="btn" type="button" id="lNone">全不選</button></div>
+<div class="pick" id="lPick"></div>
+</div>
+</div>
+
+<div id="ed" hidden>
+<div class="top"><button type="button" id="eBack" aria-label="回照片列表">‹</button><button type="button" id="ePrev" aria-label="上一張">上一張</button><b id="eTitle"></b><button type="button" id="eNext" aria-label="下一張">下一張</button><button type="button" id="eMore">更多</button></div>
+<div id="stage"><canvas id="cv" aria-label="照片標示畫布"></canvas><div class="hint" id="eHint"></div>
+<div class="sel" id="eSel" hidden><button type="button" id="sEdit">改</button><button type="button" id="sDel">刪除這個標示</button></div></div>
+<div class="tools" id="tools"></div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const SP0=['客廳','餐廳','廚房','主臥','次臥','小孩房','書房','衛浴','玄關','陽台','走道','儲藏室'];
+const COLS=['#e5242b','#ffd400','#1e6bff','#ffffff'];
+const QUICK=['寬','高','深','天花高','樑下','窗台高','門高','離地','離牆','管徑'];
+const BIG=2400,THUMB=420;
+const DEF_KEY='genba-default-spaces';
+const defSpaces=()=>{try{const v=JSON.parse(localStorage.getItem(DEF_KEY));if(Array.isArray(v)&&v.length)return v.map(String)}catch(e){}return[...SP0]};
+const setDefSpaces=a=>{try{localStorage.setItem(DEF_KEY,JSON.stringify(a));return true}catch(e){return false}};
+const pad2=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
+const hm=()=>{const d=new Date();return pad2(d.getHours())+':'+pad2(d.getMinutes())};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fnSafe=s=>String(s).replace(/[\\/:*?"<>|\s]+/g,'_');
+function toast(t,ms=2200){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.k);toast.k=setTimeout(()=>e.hidden=true,ms)}
+
+/* ---------- storage ---------- */
+const S={db:null,ok:false,mem:{cases:new Map(),photos:new Map(),blobs:new Map()}};
+async function openDB(){
+ try{
+  S.db=await new Promise((res,rej)=>{const r=indexedDB.open('genba-photo',1);
+   r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('cases',{keyPath:'id'});d.createObjectStore('photos',{keyPath:'id'}).createIndex('caseId','caseId');d.createObjectStore('blobs',{keyPath:'id'})};
+   r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))});
+  await tx('cases','readonly',s=>s.count());S.ok=true;
+ }catch(e){S.ok=false}
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+}
+function tx(st,mode,fn){return new Promise((res,rej)=>{const t=S.db.transaction(st,mode);const r=fn(t.objectStore(st));let out;if(r)r.onsuccess=()=>out=r.result;t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('abort'))})}
+const put=(st,v)=>S.ok?tx(st,'readwrite',s=>s.put(v)):(S.mem[st].set(v.id,v),Promise.resolve());
+const del=(st,id)=>S.ok?tx(st,'readwrite',s=>s.delete(id)):(S.mem[st].delete(id),Promise.resolve());
+const get=(st,id)=>S.ok?tx(st,'readonly',s=>s.get(id)):Promise.resolve(S.mem[st].get(id));
+const all=st=>S.ok?tx(st,'readonly',s=>s.getAll()):Promise.resolve([...S.mem[st].values()]);
+const photosOf=cid=>S.ok?tx('photos','readonly',s=>s.index('caseId').getAll(cid)):Promise.resolve([...S.mem.photos.values()].filter(p=>p.caseId===cid));
+
+/* ---------- images ---------- */
+async function loadImg(blob){const url=URL.createObjectURL(blob);const im=new Image();im.src=url;try{await im.decode()}catch(e){await new Promise((r,j)=>{if(im.complete){return im.naturalWidth?r():j(new Error('讀不到這張照片'))}im.onload=r;im.onerror=()=>j(new Error('讀不到這張照片'))})}if(!im.naturalWidth){URL.revokeObjectURL(url);throw new Error('讀不到這張照片')}return{im,url}}
+function canvasBlob(c,q=.88){return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('存圖失敗')),'image/jpeg',q))}
+function fit(w,h,L){const k=Math.min(1,L/Math.max(w,h));return[Math.round(w*k),Math.round(h*k)]}
+const imgCache=new Map();
+async function bigImage(id){if(imgCache.has(id))return imgCache.get(id);const b=await get('blobs',id);if(!b)throw new Error('照片資料不見了');const {im}=await loadImg(new Blob([b.img],{type:'image/jpeg'}));if(imgCache.size>4){const k=imgCache.keys().next().value;URL.revokeObjectURL(imgCache.get(k).src);imgCache.delete(k)}imgCache.set(id,im);return im}
+async function renderTo(p,L,q){const im=await bigImage(p.id);const[w,h]=fit(p.w,p.h,L);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);x.save();x.scale(w/p.w,h/p.h);drawMarks(x,p,p.marks,null);x.restore();return c}
+const unitOf=cs=>(cs&&cs.unit)||'cm';
+let STRIP=true;try{STRIP=localStorage.getItem('genba-strip')!=='0'}catch(e){}
+/* 分享出去的照片：下方加一條資訊（案名、位置、照片編號、拍攝日期、單位），不蓋到照片 */
+async function exportPhoto(p){const c=await renderTo(p,BIG);if(!STRIP)return c;
+ const cs=st.cs,w=c.width,h=c.height,sh=Math.round(Math.max(w,h)*.042),o=document.createElement('canvas');o.width=w;o.height=h+sh;const x=o.getContext('2d');
+ x.drawImage(c,0,0);x.fillStyle='#17181a';x.fillRect(0,h,w,sh);
+ const t=[cs&&cs.name,where(p),'照片'+p.no,(p.date||'')+(p.time?' '+p.time:''),'單位 '+unitOf(cs)].filter(Boolean).join('｜');
+ let fs=Math.round(sh*.5);x.font=`700 ${fs}px -apple-system,"PingFang TC","Noto Sans TC",sans-serif`;while(fs>8&&x.measureText(t).width>w-sh){fs--;x.font=`700 ${fs}px -apple-system,"PingFang TC","Noto Sans TC",sans-serif`}
+ x.fillStyle='#ffc21a';x.fillRect(0,h,Math.round(sh*.18),sh);x.fillStyle='#f1f1ee';x.textBaseline='middle';x.textAlign='left';x.fillText(t,Math.round(sh*.45),h+sh/2);return o}
+async function makeThumb(p){const c=await renderTo(p,THUMB);return c.toDataURL('image/jpeg',.72)}
+
+/* ---------- drawing ---------- */
+const base=p=>Math.max(p.w,p.h);
+const lwOf=p=>Math.max(3,base(p)/240);
+const ZS={1:60,2:44,3:32},ZN={1:'小',2:'中',3:'大'};
+const fsOf=(p,m)=>Math.max(14,base(p)/ZS[(m&&m.z)||2]);
+let ZDEF=2;try{ZDEF=+localStorage.getItem('genba-font')||2;if(!ZS[ZDEF])ZDEF=2}catch(e){}
+const light=c=>c==='#ffffff'||c==='#ffd400';
+function head(x,a,b,s){const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);x.beginPath();x.moveTo(b[0],b[1]);x.lineTo(b[0]-s*Math.cos(ang-.42),b[1]-s*Math.sin(ang-.42));x.lineTo(b[0]-s*Math.cos(ang+.42),b[1]-s*Math.sin(ang+.42));x.closePath();x.fill()}
+function haloText(x,t,px,py,c,fs){x.font=`800 ${fs}px -apple-system,"PingFang TC","Noto Sans TC",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=fs/5;x.strokeStyle=light(c)?'rgba(0,0,0,.85)':'rgba(255,255,255,.95)';x.strokeText(t,px,py);x.fillStyle=c;x.fillText(t,px,py)}
+function dimLabel(m){return (m.note?m.note+' ':'')+(m.v||'?')}
+function labelPos(p,m){const fs=fsOf(p,m);const a=m.a,b=m.b;let ang=Math.atan2(b[1]-a[1],b[0]-a[0]);if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;const off=fs*.75;return{x:mx+Math.sin(ang)*off,y:my-Math.cos(ang)*off,ang,fs}}
+function drawMark(x,p,m,on){
+ const lw=lwOf(p),c=m.c||COLS[0];x.save();x.strokeStyle=c;x.fillStyle=c;x.lineWidth=lw;x.lineCap='round';x.lineJoin='round';
+ const shadow=()=>{x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=lw*1.2};
+ if(on){x.save();x.strokeStyle='#ffc21a';x.lineWidth=lw*3.2;x.globalAlpha=.55;pathOf(x,p,m);x.stroke();x.restore()}
+ if(m.t==='arrow'){shadow();x.beginPath();x.moveTo(m.a[0],m.a[1]);x.lineTo(m.b[0],m.b[1]);x.stroke();head(x,m.a,m.b,lw*5)}
+ else if(m.t==='dim'){shadow();x.beginPath();x.moveTo(m.a[0],m.a[1]);x.lineTo(m.b[0],m.b[1]);x.stroke();head(x,m.a,m.b,lw*4.6);head(x,m.b,m.a,lw*4.6);
+  const ang=Math.atan2(m.b[1]-m.a[1],m.b[0]-m.a[0]),tl=lw*3.2,nx=-Math.sin(ang)*tl,ny=Math.cos(ang)*tl;x.beginPath();for(const q of[m.a,m.b]){x.moveTo(q[0]-nx,q[1]-ny);x.lineTo(q[0]+nx,q[1]+ny)}x.stroke();
+  x.shadowBlur=0;const L=labelPos(p,m);x.translate(L.x,L.y);x.rotate(L.ang);haloText(x,dimLabel(m),0,0,c,L.fs)}
+ else if(m.t==='ring'){shadow();const cx=(m.a[0]+m.b[0])/2,cy=(m.a[1]+m.b[1])/2,rx=Math.max(lw,Math.abs(m.b[0]-m.a[0])/2),ry=Math.max(lw,Math.abs(m.b[1]-m.a[1])/2);x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);x.stroke()}
+ else if(m.t==='text'){haloText(x,m.s,m.a[0],m.a[1],c,fsOf(p,m))}
+ x.restore();
+}
+function pathOf(x,p,m){x.beginPath();if(m.t==='ring'){const cx=(m.a[0]+m.b[0])/2,cy=(m.a[1]+m.b[1])/2;x.ellipse(cx,cy,Math.max(1,Math.abs(m.b[0]-m.a[0])/2),Math.max(1,Math.abs(m.b[1]-m.a[1])/2),0,0,Math.PI*2)}else if(m.t==='text'){const fs=fsOf(p,m),w=textW(m.s,fs);x.rect(m.a[0]-w/2,m.a[1]-fs*.6,w,fs*1.2)}else{x.moveTo(m.a[0],m.a[1]);x.lineTo(m.b[0],m.b[1])}}
+let mctx=null;function textW(t,fs){mctx=mctx||document.createElement('canvas').getContext('2d');mctx.font=`800 ${fs}px -apple-system,"PingFang TC",sans-serif`;return mctx.measureText(t).width||t.length*fs}
+function drawMarks(x,p,marks,sel){marks.forEach((m,i)=>drawMark(x,p,m,i===sel))}
+function segDist(q,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((q[0]-a[0])*dx+(q[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(q[0]-a[0]-t*dx,q[1]-a[1]-t*dy)}
+function hit(p,marks,q,tol){for(let i=marks.length-1;i>=0;i--){const m=marks[i];let d=Infinity;
+ if(m.t==='arrow')d=segDist(q,m.a,m.b);
+ else if(m.t==='dim'){d=segDist(q,m.a,m.b);const L=labelPos(p,m),w=textW(dimLabel(m),L.fs);const dx=q[0]-L.x,dy=q[1]-L.y,u=dx*Math.cos(L.ang)+dy*Math.sin(L.ang),v=-dx*Math.sin(L.ang)+dy*Math.cos(L.ang);if(Math.abs(u)<w/2+tol&&Math.abs(v)<L.fs*.6+tol)d=0}
+ else if(m.t==='ring'){const cx=(m.a[0]+m.b[0])/2,cy=(m.a[1]+m.b[1])/2,rx=Math.max(1,Math.abs(m.b[0]-m.a[0])/2),ry=Math.max(1,Math.abs(m.b[1]-m.a[1])/2);const r=Math.hypot((q[0]-cx)/rx,(q[1]-cy)/ry);d=Math.abs(r-1)*Math.min(rx,ry)}
+ else if(m.t==='text'){const fs=fsOf(p,m),w=textW(m.s,fs);if(Math.abs(q[0]-m.a[0])<w/2+tol&&Math.abs(q[1]-m.a[1])<fs*.6+tol)d=0}
+ if(d<=tol)return i}return -1}
+
+/* ---------- sheets (dialogs) ---------- */
+const anySheet=()=>!!document.querySelector('.sheet');
+function sheet(html,onReady){return new Promise(res=>{const sh=document.createElement('div');sh.className='sheet';const inn=document.createElement('div');inn.setAttribute('role','dialog');inn.setAttribute('aria-modal','true');sh.appendChild(inn);document.body.appendChild(sh);inn.innerHTML=html;let done=false;
+ const close=v=>{if(done)return;done=true;sh.remove();document.removeEventListener('keydown',kd);res(v)};
+ const kd=e=>{if(e.key==='Escape'&&[...document.querySelectorAll('.sheet')].pop()===sh){e.stopImmediatePropagation();close(null)}};document.addEventListener('keydown',kd);
+ sh.onclick=e=>{if(e.target===sh)close(null)};
+ inn.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>close(null));
+ onReady&&onReady(inn,close)})}
+function ask(title,{value='',ph='',ok='確定',label=''}={}){return sheet(`<h2>${esc(title)}</h2>${label?`<label for="aIn">${esc(label)}</label>`:''}<form id="aF"><input id="aIn" value="${esc(value)}" placeholder="${esc(ph)}" maxlength="40" autocomplete="off"><div class="acts"><button class="btn" type="button" data-x>取消</button><button class="btn pri" type="submit">${esc(ok)}</button></div></form>`,(el,close)=>{const i=el.querySelector('#aIn');i.focus();el.querySelector('#aF').onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v)close(v);else i.focus()}})}
+function confirmSheet(title,msg,ok='刪除'){return sheet(`<h2>${esc(title)}</h2><p>${esc(msg)}</p><div class="acts"><button class="btn" type="button" data-x>取消</button><button class="btn red" type="button" id="cOk">${esc(ok)}</button></div>`,(el,close)=>{el.querySelector('#cOk').onclick=()=>close(true)})}
+function menu(title,items){return sheet(`<h2>${esc(title)}</h2><div class="list">${items.map((t,i)=>`<button class="btn${t[1]?' red':''}" type="button" data-i="${i}">${esc(t[0])}</button>`).join('')}<button class="btn" type="button" data-x>取消</button></div>`,(el,close)=>{el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>close(+b.dataset.i))})}
+function dimSheet(m){return sheet(`<h2>尺寸</h2><form id="dF"><label for="dV">數字（${unitOf(st.cs)}）</label><input id="dV" class="num" inputmode="decimal" enterkeyhint="done" value="${esc(m.v||'')}" placeholder="例如 138.3" autocomplete="off"><label for="dN">位置或說明（可不填）</label><input id="dN" value="${esc(m.note||'')}" placeholder="例如 吊燈離桌面" maxlength="30" autocomplete="off"><div class="qs">${QUICK.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div><div class="acts"><button class="btn" type="button" data-x>取消</button><button class="btn pri" type="submit">確定</button></div></form>`,(el,close)=>{const v=el.querySelector('#dV'),n=el.querySelector('#dN');v.focus();
+ el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{n.value=b.dataset.q;v.focus()});
+ v.addEventListener('input',()=>{const c=v.value.replace(/[^\d.,]/g,'').replace(',','.');if(c!==v.value)v.value=c});
+ el.querySelector('#dF').onsubmit=e=>{e.preventDefault();const val=v.value.trim().replace(/\.$/,'');if(!val||isNaN(+val)){v.focus();return}close({v:val,note:n.value.trim()})}})}
+function textSheet(s){return sheet(`<h2>文字</h2><form id="tF"><input id="tV" value="${esc(s||'')}" placeholder="例如 冷氣管要移" maxlength="40" autocomplete="off"><div class="acts"><button class="btn" type="button" data-x>取消</button><button class="btn pri" type="submit">確定</button></div></form>`,(el,close)=>{const i=el.querySelector('#tV');i.focus();el.querySelector('#tF').onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v)close(v);else i.focus()}})}
+async function pickSpace(cs,cur){const sp=spacesOf(cs);const i=await menu('放進哪個空間？',sp.map(s=>[s+(s===cur?'（現在）':'')]).concat([['＋ 新的空間']]));if(i==null)return null;if(i<sp.length)return sp[i];const n=await ask('新的空間',{ph:'例如 更衣室'});if(!n)return null;if(!cs.spaces.includes(n)){cs.spaces.push(n);await put('cases',cs)}return n}
+async function pickFloor(cs,cur){const fl=floorsOf(cs);const i=await menu('放進哪一層？',fl.map(f=>[f+(f===cur?'（現在）':'')]).concat([['＋ 新的樓層']]));if(i==null)return null;if(i<fl.length)return fl[i];const n=await ask('新的樓層',{ph:'例如 3F、B1、夾層'});if(!n)return null;if(!cs.floors.includes(n)){cs.floors.push(n);await put('cases',cs)}return n}
+
+/* ---------- state ---------- */
+const st={cases:[],cs:null,photos:[],space:null,floor:'全部',listSpace:'全部',listFloor:'全部',pick:new Set()};
+const spacesOf=cs=>{const s=[...cs.spaces];for(const p of st.photos)if(!s.includes(p.space))s.push(p.space);return s};
+const floorsOf=cs=>{const f=[...(cs.floors||[])];for(const p of st.photos)if(p.floor&&!f.includes(p.floor))f.push(p.floor);return f};
+const hasFloors=()=>floorsOf(st.cs).length>0;
+const where=p=>(p.floor?p.floor+' ':'')+p.space;
+const plabel=p=>where(p)+'・照片'+p.no;
+function show(v){for(const id of['vHome','vCase','vList'])$(id).hidden=id!==v;window.scrollTo(0,0)}
+
+/* ---------- home ---------- */
+function inPreview(){try{return window.top!==window.self||!!window.claude}catch(e){return true}}
+async function home(){
+ st.cases=(await all('cases')).sort((a,b)=>(b.used||0)-(a.used||0));
+ const counts={},thumbs={};for(const p of await all('photos')){counts[p.caseId]=(counts[p.caseId]||0)+1;if(!thumbs[p.caseId]||p.no>thumbs[p.caseId].no)thumbs[p.caseId]=p}
+ $('storeWarn').innerHTML=(S.ok?'':'<div class="warn">這個瀏覽器不能把照片存在手機裡，關掉畫面照片就不見了。請用 Safari 打開，或加到主畫面再用。</div>')+(inPreview()?'<div class="warn">這是試用的預覽頁。這裡的案子和主畫面版的不相通，也可能被清掉；真的案子請用放在自己網址、加到主畫面的版本，試完記得備份。</div>':'');
+ $('caseList').innerHTML=st.cases.length?st.cases.map(c=>`<button class="case" type="button" data-id="${esc(c.id)}">${thumbs[c.id]?`<img alt="" src="${esc(thumbs[c.id].thumb)}">`:'<span class="ph"></span>'}<div><b>${esc(c.name)}</b><span>${counts[c.id]||0} 張照片・${esc(c.date||'')}</span></div><i>›</i></button>`).join(''):'<div class="empty">還沒有案子。上面輸入名稱，按新增。</div>';
+ show('vHome');
+}
+$('newCase').onsubmit=async e=>{e.preventDefault();const n=$('ncName').value.trim();if(!n){$('ncName').focus();return}const c={id:uid(),name:n,date:today(),spaces:defSpaces(),floors:[],next:1,used:Date.now()};await put('cases',c);$('ncName').value='';openCase(c.id)};
+$('caseList').onclick=e=>{const b=e.target.closest('.case');if(b)openCase(b.dataset.id)};
+
+/* ---------- case ---------- */
+async function openCase(id){st.cs=await get('cases',id);if(!st.cs)return home();st.cs.used=Date.now();put('cases',st.cs);await loadPhotos();if(!st.cs.floors)st.cs.floors=[];if(!st.space){const last=st.photos[st.photos.length-1];st.space=last?last.space:spacesOf(st.cs)[0];st.floor=last&&last.floor?last.floor:'全部'}renderCase();show('vCase')}
+async function loadPhotos(){st.photos=(await photosOf(st.cs.id)).sort((a,b)=>a.no-b.no)}
+function renderCase(){
+ const cs=st.cs;$('cTitle').textContent=cs.name;
+ {const n=st.photos.length,b=cs.backup;let t='';if(n){if(!b)t=`這個案子還沒備份過（${n} 張）。照片只在這支手機裡，記得按「備份這個案子」。`;else if(n>b.n)t=`上次備份後多了 ${n-b.n} 張照片，記得再備份一次。`;else{const d=Math.floor((Date.now()-b.at)/864e5);if(d>=7)t=`上次備份是 ${d} 天前，之後有改標示的話記得再備份。`}}$('bkNote').innerHTML=t?`<div class="warn">${esc(t)}</div>`:''}
+ const fl=floorsOf(cs);if(fl.length){if(st.floor!=='全部'&&!fl.includes(st.floor))st.floor='全部'}else st.floor='全部';
+ const inF=st.photos.filter(p=>st.floor==='全部'||p.floor===st.floor);
+ const fc={};for(const p of st.photos)fc[p.floor]=(fc[p.floor]||0)+1;
+ $('fChips').innerHTML=fl.length?['全部',...fl].map(f=>`<button type="button" class="chip" aria-pressed="${f===st.floor}" data-f="${esc(f)}">${f==='全部'?'全部樓層':esc(f)}<small>${f==='全部'?st.photos.length:(fc[f]||0)}</small></button>`).join('')+'<button type="button" class="chip add" id="addFl">＋ 樓層</button><button type="button" class="chip add" id="mgFl">編輯樓層</button>':'<button type="button" class="chip add" id="addFl">＋ 分樓層（大案子用）</button>';
+ const cnt={};for(const p of inF)cnt[p.space]=(cnt[p.space]||0)+1;
+ const sp=['全部',...spacesOf(cs)];if(!sp.includes(st.space))st.space='全部';
+ $('chips').innerHTML=sp.map(s=>`<button type="button" class="chip" aria-pressed="${s===st.space}" data-s="${esc(s)}">${esc(s)}${s==='全部'?`<small>${inF.length}</small>`:cnt[s]?`<small>${cnt[s]}</small>`:''}</button>`).join('')+'<button type="button" class="chip add" id="addSp">＋ 空間</button><button type="button" class="chip add" id="mgSp">編輯空間</button>';
+ const tgt=(st.floor!=='全部'?st.floor+' ':'')+(st.space!=='全部'?st.space:'');
+ $('addTxt').textContent=tgt?`＋ 加照片到「${tgt}」（可一次選多張）`:'＋ 加照片（可一次選多張）';
+ const list=shown();const showWhere=st.space==='全部'||(fl.length&&st.floor==='全部');
+ $('grid').innerHTML=list.length?list.map(p=>{const nd=p.marks.filter(m=>m.t==='dim').length;return `<button type="button" class="tile" data-id="${esc(p.id)}"><img alt="${esc(plabel(p))}" src="${esc(p.thumb)}"><span>${esc(showWhere?where(p)+' ':'')}照片${p.no}</span>${nd?`<em>${nd} 個尺寸</em>`:''}</button>`}).join(''):`<div class="empty">${tgt?'「'+esc(tgt)+'」還沒有照片。':'這個案子還沒有照片。'}按上面加照片，可以直接拍或從相簿選。</div>`;
+ for(const id of['fChips','chips']){const sel=$(id).querySelector('[aria-pressed=true]');sel&&sel.scrollIntoView&&sel.scrollIntoView({block:'nearest',inline:'nearest'})}
+}
+const shown=()=>st.photos.filter(p=>(st.floor==='全部'||p.floor===st.floor)&&(st.space==='全部'||p.space===st.space));
+$('chips').onclick=async e=>{const b=e.target.closest('.chip');if(!b)return;
+ if(b.id==='addSp'){const n=await ask('新的空間',{ph:'例如 更衣室'});if(n){if(!st.cs.spaces.includes(n)){st.cs.spaces.push(n);await put('cases',st.cs)}st.space=n;renderCase()}return}
+ if(b.id==='mgSp'){await manage('space');renderCase();return}
+ st.space=b.dataset.s;renderCase()};
+$('fChips').onclick=async e=>{const b=e.target.closest('.chip');if(!b)return;
+ if(b.id==='addFl'){const first=!floorsOf(st.cs).length;const n=await ask(first?'第一個樓層':'新的樓層',{ph:'例如 1F、2F、B1、夾層',label:first?'分樓層後，每一層底下一樣分空間。':''});if(!n)return;if(!st.cs.floors.includes(n)){st.cs.floors.push(n);await put('cases',st.cs)}
+  if(first){const lone=st.photos.filter(p=>!p.floor);for(const p of lone){p.floor=n;await put('photos',p)}if(lone.length)toast(`原本的 ${lone.length} 張照片先放在「${n}」，可以在照片的「更多」換樓層`,3500)}
+  st.floor=n;renderCase();return}
+ if(b.id==='mgFl'){await manage('floor');renderCase();return}
+ st.floor=b.dataset.f;renderCase()};
+
+/* manage spaces / floors */
+async function manage(kind){
+ const F=kind==='floor';const cs=st.cs;const key=F?'floors':'spaces',fld=F?'floor':'space',word=F?'樓層':'空間';
+ const listOf=()=>F?floorsOf(cs):spacesOf(cs);
+ const sync=()=>{cs[key]=listOf()};
+ const count=n=>st.photos.filter(p=>p[fld]===n).length;
+ const movePhotos=async(from,to)=>{for(const p of st.photos)if(p[fld]===from){p[fld]=to;await put('photos',p)}};
+ let busy=false;
+ return sheet(`<h2>編輯${word}</h2><p class="note" style="margin-top:0">${F?'改名、排順序或刪掉樓層。':'改名、排順序或刪掉空間。改名會連照片一起改。'}</p><div class="mg" id="mg"></div><div class="list" style="margin-top:12px"><button class="btn" type="button" id="mgAdd">＋ 新增${word}</button>${F?'':'<button class="btn" type="button" id="mgDef">把這份空間設成新案子的預設</button><button class="btn" type="button" id="mgReset">這個案子改回預設空間</button>'}<button class="btn pri" type="button" data-x>完成</button></div>`,(el,close)=>{
+  const draw=()=>{const l=listOf();el.querySelector('#mg').innerHTML=l.length?l.map((n,i)=>`<div class="r"><b>${esc(n)}<small>${count(n)} 張</small></b><button type="button" data-a="up" data-i="${i}" aria-label="往前移" ${i?'':'disabled style="opacity:.35"'}>上移</button><button type="button" data-a="ren" data-i="${i}">改名</button><button type="button" class="red" data-a="del" data-i="${i}">刪除</button></div>`).join(''):`<p class="note">還沒有${word}。</p>`};
+  draw();
+  el.querySelector('#mg').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b||busy)return;busy=true;try{
+   const l=listOf(),i=+b.dataset.i,n=l[i];
+   if(b.dataset.a==='up'&&i>0){[l[i-1],l[i]]=[l[i],l[i-1]];cs[key]=l;await put('cases',cs)}
+   if(b.dataset.a==='ren'){const v=await ask(`${word}改名`,{value:n});if(v&&v!==n){if(l.includes(v)){const ok=await confirmSheet(`併到「${v}」？`,`已經有「${v}」，「${n}」的 ${count(n)} 張照片會併過去。`,'併過去');if(!ok)return;await movePhotos(n,v);cs[key]=l.filter(x=>x!==n)}else{await movePhotos(n,v);l[i]=v;cs[key]=l}await put('cases',cs);if(st[fld]===n)st[fld]=v}}
+   if(b.dataset.a==='del'){const c=count(n);
+    if(!c){cs[key]=l.filter(x=>x!==n);await put('cases',cs)}
+    else{const others=l.filter(x=>x!==n);if(!others.length&&!F){toast('至少要留一個空間');return}
+     const opts=others.map(o=>['移到「'+o+'」']);if(F)opts.push(['不分樓層（拿掉樓層）']);
+     const k=await menu(`「${n}」有 ${c} 張照片，要移到哪裡？`,opts);if(k==null)return;const to=k<others.length?others[k]:'';await movePhotos(n,to);cs[key]=others;await put('cases',cs)}
+    if(st[fld]===n)st[fld]='全部'}
+  }finally{busy=false;draw()}};
+  el.querySelector('#mgAdd').onclick=async()=>{const v=await ask(`新增${word}`,{ph:F?'例如 3F、B1':'例如 更衣室'});if(v){sync();if(!cs[key].includes(v)){cs[key].push(v);await put('cases',cs)}draw()}};
+  const d=el.querySelector('#mgDef');if(d)d.onclick=()=>{toast(setDefSpaces(spacesOf(cs))?'之後的新案子會用這份空間':'這個瀏覽器存不了預設，請從主畫面打開再試',3000)};
+  const r=el.querySelector('#mgReset');if(r)r.onclick=async()=>{const def=defSpaces();const used=[...new Set(st.photos.map(p=>p.space))].filter(x=>!def.includes(x));cs.spaces=[...def,...used];await put('cases',cs);draw();toast(used.length?'改回預設，有照片的空間保留':'已改回預設空間')};
+ });
+}
+$('cBack').onclick=()=>{st.space=null;st.floor='全部';home()};
+$('grid').onclick=e=>{const b=e.target.closest('.tile');if(b)openEditor(b.dataset.id)};
+$('addFile').onchange=async e=>{
+ const files=[...e.target.files];e.target.value='';if(!files.length)return;
+ let floor='';if(hasFloors()){floor=st.floor;if(floor==='全部'){floor=await pickFloor(st.cs,null);if(!floor)return}}
+ let space=st.space;if(space==='全部'){space=await pickSpace(st.cs,null);if(!space)return}
+ const pr=$('progress');pr.hidden=false;let ok=0,bad=0;
+ for(let i=0;i<files.length;i++){pr.textContent=`加入照片 ${i+1}／${files.length}…`;
+  try{await addPhoto(files[i],space,floor);ok++}catch(err){bad++}}
+ pr.hidden=true;await loadPhotos();st.space=space;if(floor)st.floor=floor;renderCase();
+ toast(bad?`加入 ${ok} 張，${bad} 張讀不到`:`加入 ${ok} 張照片`);
+};
+async function addPhoto(f,space,floor=''){
+ const {im,url}=await loadImg(f);
+ try{const[w,h]=fit(im.naturalWidth,im.naturalHeight,BIG);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
+  const img=await (await canvasBlob(c,.88)).arrayBuffer();const orig=await f.arrayBuffer();
+  const cs=st.cs;const no=cs.next||1;cs.next=no+1;await put('cases',cs);
+  const p={id:uid(),caseId:cs.id,floor,space,no,date:today(),time:hm(),w,h,marks:[],note:''};
+  await put('blobs',{id:p.id,img,orig,otype:f.type||'image/jpeg',oname:f.name||''});
+  const tc=document.createElement('canvas');const[tw,th]=fit(w,h,THUMB);tc.width=tw;tc.height=th;tc.getContext('2d').drawImage(c,0,0,tw,th);p.thumb=tc.toDataURL('image/jpeg',.72);
+  await put('photos',p);
+ }finally{URL.revokeObjectURL(url)}
+}
+$('cMore').onclick=async()=>{const u=unitOf(st.cs),o=u==='cm'?'mm':'cm';const i0=await menu(st.cs.name,[['改案子名稱'],[`尺寸單位：${u}（改成 ${o}）`],[`分享的照片下方加資訊條：${STRIP?'開（按了關掉）':'關（按了打開）'}`],['刪除這個案子',1]]);if(i0==null)return;
+ if(i0===1){const yes=await confirmSheet(`改成 ${o}？`,`這個案子之後的尺寸、清單和照片資訊條都標 ${o}。已經打的數字不會自動換算，請自己確認。`,`改成 ${o}`);if(yes){st.cs.unit=o;await put('cases',st.cs);renderCase();toast('尺寸單位：'+o)}return}
+ if(i0===2){STRIP=!STRIP;try{localStorage.setItem('genba-strip',STRIP?'1':'0')}catch(e){}toast(STRIP?'分享的照片下方會加資訊條':'分享的照片不加資訊條');return}
+ const i=i0===3?1:0;
+ if(i===0){const n=await ask('案子名稱',{value:st.cs.name});if(n){st.cs.name=n;await put('cases',st.cs);renderCase()}}
+ if(i===1){const yes=await confirmSheet('刪除這個案子？',`「${st.cs.name}」的 ${st.photos.length} 張照片和標示都會從這支手機刪掉，不能復原。要留的話先按「備份這個案子」。`);if(yes){for(const p of st.photos){await del('photos',p.id);await del('blobs',p.id)}await del('cases',st.cs.id);st.space=null;home();toast('已刪除')}}};
+
+/* ---------- editor ---------- */
+const ed={p:null,im:null,marks:[],undo:[],tool:'move',col:COLS[0],sel:-1,view:{s:1,x:0,y:0},draft:null,pts:new Map(),pinch:null,pan:null,drag:null,dpr:1,saveT:0};
+const TOOLS=[['move','移動','<path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/>'],['arrow','箭頭','<path d="M4 20L20 4M20 4h-8M20 4v8"/>'],['dim','尺寸','<path d="M3 12h18M3 12l4-4M3 12l4 4M21 12l-4-4M21 12l-4 4M3 6v12M21 6v12"/>'],['ring','圈選','<ellipse cx="12" cy="12" rx="9" ry="7"/>'],['text','文字','<path d="M5 5h14M12 5v15M9 20h6"/>']];
+const HINT={move:'一指移動照片、兩指放大；點標示可以改或刪',arrow:'拉一條線，箭頭在放開的那一端',dim:'從一端拉到另一端，放開後打數字',ring:'拉一個框，圈出要標的地方',text:'點一下要寫字的位置'};
+function renderTools(){$('tools').innerHTML=TOOLS.map(t=>`<button type="button" class="tool" data-t="${t[0]}" aria-pressed="${ed.tool===t[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t[2]}</svg>${t[1]}</button>`).join('')+'<span class="sep"></span><span class="cols">'+COLS.map((c,i)=>`<button type="button" class="col" style="background:${c}" data-c="${c}" aria-label="${['紅','黃','藍','白'][i]}色" aria-pressed="${ed.col===c}"></button>`).join('')+'</span><span class="sep"></span><button type="button" class="tool" id="tSize" aria-label="字的大小"><b style="font-size:20px;line-height:1">字</b>'+ZN[zNow()]+'</button><button type="button" class="tool" id="tUndo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>復原</button>';
+ $('eHint').textContent=HINT[ed.tool]}
+function zNow(){const m=ed.marks[ed.sel];return m&&(m.t==='dim'||m.t==='text')?(m.z||2):ZDEF}
+$('tools').onclick=e=>{const t=e.target.closest('[data-t]'),c=e.target.closest('[data-c]');
+ if(e.target.closest('#tSize')){const m=ed.marks[ed.sel];if(m&&(m.t==='dim'||m.t==='text')){pushUndo();m.z=(m.z||2)%3+1;changed();toast('這個字：'+ZN[m.z])}else{ZDEF=ZDEF%3+1;try{localStorage.setItem('genba-font',ZDEF)}catch(err){}toast('之後畫的字：'+ZN[ZDEF]+'（點一下已經畫的字可以單獨改）')}renderTools();draw();return}
+ if(t){ed.tool=t.dataset.t;ed.sel=-1;renderTools();selUI();draw()}
+ else if(c){ed.col=c.dataset.c;if(ed.sel>=0){pushUndo();ed.marks[ed.sel].c=ed.col;changed()}renderTools();draw()}
+ else if(e.target.closest('#tUndo')){if(ed.undo.length){ed.marks=ed.undo.pop();ed.sel=-1;selUI();changed();draw()}else toast('沒有可以復原的')}};
+async function openEditor(id){
+ const p=st.photos.find(x=>x.id===id);if(!p)return;
+ try{ed.im=await bigImage(id)}catch(err){toast(err.message);return}
+ ed.p=p;ed.marks=JSON.parse(JSON.stringify(p.marks||[]));ed.undo=[];ed.sel=-1;ed.draft=null;
+ $('ed').hidden=false;document.body.style.overflow='hidden';renderTools();selUI();titleUI();
+ requestAnimationFrame(()=>{resize();fitView();draw()});
+}
+function titleUI(){const l=shown(),i=l.findIndex(x=>x.id===ed.p.id);$('eTitle').textContent=plabel(ed.p);$('ePrev').disabled=i<=0;$('eNext').disabled=i<0||i>=l.length-1;$('ePrev').style.opacity=i<=0?.35:1;$('eNext').style.opacity=(i<0||i>=l.length-1)?.35:1}
+async function closeEditor(){await flush();$('ed').hidden=true;document.body.style.overflow='';renderCase()}
+$('eBack').onclick=closeEditor;
+async function step(d){const l=shown(),i=l.findIndex(x=>x.id===ed.p.id)+d;if(i<0||i>=l.length)return;await flush();openEditor(l[i].id)}
+$('ePrev').onclick=()=>step(-1);$('eNext').onclick=()=>step(1);
+$('eMore').onclick=async()=>{const p=ed.p;const F=hasFloors();const items=[['存／分享這張（有標示）','','save'],['換到別的空間','','sp'],['這張照片的說明'+(p.note?'（已寫）':''),'','note'],['存原始照片（沒有標示）','','orig'],['清掉這張的所有標示','','clr'],['刪除這張照片',1,'del']];if(F)items.splice(2,0,['換到別的樓層','','fl']);const k0=await menu(plabel(p),items.map(x=>[x[0],x[1]]));if(k0==null)return;const key=items[k0][2];
+ if(key==='save'){await flush();toast('準備照片…');try{const c=await exportPhoto(p);const f=new File([await canvasBlob(c,.9)],`${fnSafe(st.cs.name)}_${fnSafe(where(p))}_照片${p.no}.jpg`,{type:'image/jpeg'});await offerFiles([f],'',plabel(p),{line:[{space:p.space||'',floor:p.floor||'',date:p.date||''}]})}catch(e){toast('準備照片失敗：'+e.message)}return}
+ if(key==='fl'){const f=await pickFloor(st.cs,p.floor);if(f&&f!==p.floor){p.floor=f;await put('photos',p);titleUI();toast('已換到「'+f+'」')}return}
+ const i={sp:0,note:1,orig:2,clr:3,del:4}[key];
+ if(i===0){const s=await pickSpace(st.cs,p.space);if(s&&s!==p.space){p.space=s;await put('photos',p);titleUI();toast('已換到「'+s+'」')}}
+ if(i===1){const n=await sheet(`<h2>這張照片的說明</h2><form id="nF"><textarea id="nV" rows="3" maxlength="200" placeholder="例如 冷氣排水要改走天花">${esc(p.note||'')}</textarea><div class="acts"><button class="btn" type="button" data-x>取消</button><button class="btn pri" type="submit">確定</button></div></form>`,(el,close)=>{const t=el.querySelector('#nV');t.focus();el.querySelector('#nF').onsubmit=e=>{e.preventDefault();close(t.value.trim())}});if(n!=null){p.note=n;await put('photos',p)}}
+ if(i===2){const b=await get('blobs',p.id);const f=new File([b.orig],`${fnSafe(st.cs.name)}_${fnSafe(where(p))}_照片${p.no}_原圖.${(b.otype||'').includes('png')?'png':'jpg'}`,{type:b.otype||'image/jpeg'});await offerFiles([f],'',`照片${p.no} 原圖`)}
+ if(i===3&&ed.marks.length){pushUndo();ed.marks=[];ed.sel=-1;selUI();changed();draw()}
+ if(i===4){const yes=await confirmSheet('刪除這張照片？',`${plabel(p)} 和上面的標示會從這支手機刪掉。`);if(yes){clearTimeout(ed.saveT);ed.saveT=0;await del('photos',p.id);await del('blobs',p.id);imgCache.delete(p.id);const l=shown();const k=l.findIndex(x=>x.id===p.id);await loadPhotos();const nl=shown();if(nl.length){openEditor(nl[Math.min(k,nl.length-1)].id)}else{$('ed').hidden=true;document.body.style.overflow='';renderCase()}toast('已刪除')}}
+};
+function pushUndo(){ed.undo.push(JSON.parse(JSON.stringify(ed.marks)));if(ed.undo.length>60)ed.undo.shift()}
+function changed(){ed.p.marks=JSON.parse(JSON.stringify(ed.marks));clearTimeout(ed.saveT);const p=ed.p;ed.saveT=setTimeout(()=>save(p),500)}
+async function save(p){ed.saveT=0;try{p.thumb=await makeThumb(p);await put('photos',p)}catch(e){toast('存檔失敗：'+e.message)}}
+async function flush(){if(ed.saveT){clearTimeout(ed.saveT);await save(ed.p)}}
+function selUI(){const on=ed.sel>=0;renderTools();$('eSel').hidden=!on;if(on){const m=ed.marks[ed.sel];$('sEdit').hidden=!(m.t==='dim'||m.t==='text');$('sEdit').textContent=m.t==='dim'?'改數字':'改文字'}}
+$('sDel').onclick=()=>{if(ed.sel<0)return;pushUndo();ed.marks.splice(ed.sel,1);ed.sel=-1;selUI();changed();draw()};
+$('sEdit').onclick=async()=>{const m=ed.marks[ed.sel];if(!m)return;if(m.t==='dim'){const r=await dimSheet(m);if(r){pushUndo();Object.assign(ed.marks[ed.sel],r);changed();draw()}}else if(m.t==='text'){const s=await textSheet(m.s);if(s){pushUndo();ed.marks[ed.sel].s=s;changed();draw()}}};
+
+const cv=$('cv'),cx=cv.getContext('2d');
+function resize(){const r=$('stage').getBoundingClientRect();ed.dpr=Math.min(window.devicePixelRatio||1,3);cv.width=Math.max(1,Math.round(r.width*ed.dpr));cv.height=Math.max(1,Math.round(r.height*ed.dpr))}
+function fitView(){const W=cv.width/ed.dpr,H=cv.height/ed.dpr,p=ed.p;const s=Math.min(W/p.w,H/p.h)*.96;ed.view={s,x:(W-p.w*s)/2,y:(H-p.h*s)/2}}
+function draw(){if($('ed').hidden||!ed.p)return;const v=ed.view,p=ed.p;cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#0d0e10';cx.fillRect(0,0,cv.width,cv.height);cx.setTransform(ed.dpr*v.s,0,0,ed.dpr*v.s,ed.dpr*v.x,ed.dpr*v.y);cx.imageSmoothingQuality='high';cx.drawImage(ed.im,0,0,p.w,p.h);drawMarks(cx,p,ed.marks,ed.sel);if(ed.draft)drawMark(cx,p,ed.draft.t==='dim'?{...ed.draft,v:'',note:''}:ed.draft,false)}
+const ro=new ResizeObserver(()=>{if(!$('ed').hidden&&ed.p){const old=ed.view;resize();if(!old.s)fitView();draw()}});ro.observe($('stage'));
+const sp=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+const toImg=q=>[(q[0]-ed.view.x)/ed.view.s,(q[1]-ed.view.y)/ed.view.s];
+const clampPt=q=>[Math.max(0,Math.min(ed.p.w,q[0])),Math.max(0,Math.min(ed.p.h,q[1]))];
+cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}const q=sp(e);ed.pts.set(e.pointerId,q);
+ if(ed.pts.size===2){ed.draft=null;ed.drag=null;ed.pan=null;const[a,b]=[...ed.pts.values()];ed.pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,m:[(a[0]+b[0])/2,(a[1]+b[1])/2],v:{...ed.view}};draw();return}
+ if(ed.pts.size>2)return;
+ const iq=toImg(q);ed.down={q,t:Date.now()};
+ if(ed.tool==='move'){const tol=22/ed.view.s;const i=hit(ed.p,ed.marks,iq,tol);if(i>=0){if(i!==ed.sel){ed.sel=i;selUI();draw()}ed.drag={last:iq,moved:false}}else{ed.pan={last:q,moved:false}}}
+ else if(ed.tool==='text'){ed.tapText=iq}
+ else{const a=clampPt(iq);ed.draft={t:ed.tool,a,b:a,c:ed.col};if(ed.tool==='dim')ed.draft.z=ZDEF}
+});
+cv.addEventListener('pointermove',e=>{if(!ed.pts.has(e.pointerId))return;const q=sp(e);ed.pts.set(e.pointerId,q);
+ if(ed.pinch&&ed.pts.size>=2){const[a,b]=[...ed.pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,m=[(a[0]+b[0])/2,(a[1]+b[1])/2];const P=ed.pinch;const s=Math.max(P.v.s*.5,Math.min(P.v.s*d/P.d,Math.max(8,P.v.s*20)));const ix=(P.m[0]-P.v.x)/P.v.s,iy=(P.m[1]-P.v.y)/P.v.s;ed.view={s,x:m[0]-ix*s,y:m[1]-iy*s};draw();return}
+ if(ed.draft){ed.draft.b=clampPt(toImg(q));draw()}
+ else if(ed.drag){const iq=toImg(q),dx=iq[0]-ed.drag.last[0],dy=iq[1]-ed.drag.last[1];if(!ed.drag.moved){if(Math.hypot(dx,dy)*ed.view.s<6)return;pushUndo();ed.drag.moved=true}const m=ed.marks[ed.sel];m.a=[m.a[0]+dx,m.a[1]+dy];if(m.b)m.b=[m.b[0]+dx,m.b[1]+dy];ed.drag.last=iq;draw()}
+ else if(ed.pan){const dx=q[0]-ed.pan.last[0],dy=q[1]-ed.pan.last[1];if(Math.abs(dx)+Math.abs(dy)>2)ed.pan.moved=true;ed.view.x+=dx;ed.view.y+=dy;ed.pan.last=q;draw()}
+});
+async function up(e){if(!ed.pts.has(e.pointerId))return;ed.pts.delete(e.pointerId);
+ if(ed.pinch){if(ed.pts.size<2)ed.pinch=null;ed.tapText=null;return}
+ if(ed.pts.size)return;
+ if(ed.drag){if(ed.drag.moved)changed();ed.drag=null;return}
+ if(ed.pan){if(!ed.pan.moved&&ed.sel>=0){ed.sel=-1;selUI();draw()}ed.pan=null;return}
+ if(ed.tool==='text'&&ed.tapText){const a=clampPt(ed.tapText);ed.tapText=null;if(e.type==='pointercancel')return;const s=await textSheet('');if(s){pushUndo();ed.marks.push({t:'text',a,s,c:ed.col,z:ZDEF});ed.sel=-1;changed();draw()}return}
+ const d=ed.draft;ed.draft=null;if(!d){draw();return}
+ if(e.type==='pointercancel'||Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])*ed.view.s<14){draw();if(e.type!=='pointercancel')toast('拉長一點再放開');return}
+ if(d.t==='dim'){draw();ed.draft=d;draw();const r=await dimSheet({});ed.draft=null;if(!r){draw();return}d.v=r.v;d.note=r.note}
+ pushUndo();ed.marks.push(d);changed();draw();
+}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();const q=sp(e),k=Math.exp(-e.deltaY*.0015),v=ed.view,s=Math.max(.05,v.s*k);const ix=(q[0]-v.x)/v.s,iy=(q[1]-v.y)/v.s;ed.view={s,x:q[0]-ix*s,y:q[1]-iy*s};draw()},{passive:false});
+cv.addEventListener('dblclick',()=>{fitView();draw()});
+document.addEventListener('keydown',e=>{if($('ed').hidden||anySheet())return;if((e.key==='Delete'||e.key==='Backspace')&&ed.sel>=0){e.preventDefault();$('sDel').click()}else if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();$('tUndo').click()}else if(e.key==='Escape'){closeEditor()}});
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>{if(!$('ed').hidden)e.preventDefault()}));
+
+/* ---------- list & share ---------- */
+function listText(cs,photos){
+ const fl=floorsOf(cs);const fs=fl.length?[...fl.filter(f=>photos.some(p=>p.floor===f)),...(photos.some(p=>!p.floor)?['']:[])]:[null];
+ const dates=[...new Set(photos.map(p=>p.date))].sort();
+ const out=[`${cs.name} 現場照片`,`日期：${dates.join('、')||today()}`,`尺寸單位：${unitOf(cs)}`];
+ for(const f of fs){const pf=f===null?photos:photos.filter(p=>(p.floor||'')===f);if(f!==null)out.push('',`＝＝ ${f||'沒分樓層'} ＝＝`);
+  const sp=spacesOf(cs).filter(s=>pf.some(p=>p.space===s));
+  for(const s of sp){out.push('',`【${s}】`);for(const p of pf.filter(p=>p.space===s)){out.push(`照片${p.no}`+(dates.length>1?`（${p.date}）`:''));const ms=p.marks||[];const ds=ms.filter(m=>m.t==='dim'),ts=ms.filter(m=>m.t==='text');for(const m of ds)out.push(`・${m.note?m.note+' ':''}${m.v} ${unitOf(cs)}`);for(const m of ts)out.push(`・${m.s}`);if(p.note)out.push(`・說明：${p.note}`);if(!ds.length&&!ts.length&&!p.note)out.push('・（沒有尺寸）')}}}
+ return out.join('\n')}
+const inList=p=>(st.listFloor==='全部'||p.floor===st.listFloor)&&(st.listSpace==='全部'||p.space===st.listSpace);
+function listPhotos(){return st.photos.filter(p=>inList(p)&&st.pick.has(p.id))}
+function renderList(){
+ const fl=floorsOf(st.cs).filter(f=>st.photos.some(p=>p.floor===f));if(st.listFloor!=='全部'&&!fl.includes(st.listFloor))st.listFloor='全部';
+ const fc={};for(const p of st.photos)fc[p.floor]=(fc[p.floor]||0)+1;
+ $('lfChips').innerHTML=fl.length?['全部',...fl].map(f=>`<button type="button" class="chip" aria-pressed="${f===st.listFloor}" data-f="${esc(f)}">${f==='全部'?'全部樓層':esc(f)}<small>${f==='全部'?st.photos.length:fc[f]}</small></button>`).join(''):'';$('lfChips').hidden=!fl.length;
+ const inF=st.photos.filter(p=>st.listFloor==='全部'||p.floor===st.listFloor);
+ const cnt={};for(const p of inF)cnt[p.space]=(cnt[p.space]||0)+1;
+ const sp=['全部',...spacesOf(st.cs).filter(s=>cnt[s])];if(!sp.includes(st.listSpace))st.listSpace='全部';
+ $('lChips').innerHTML=sp.map(s=>`<button type="button" class="chip" aria-pressed="${s===st.listSpace}" data-s="${esc(s)}">${esc(s)}<small>${s==='全部'?inF.length:cnt[s]}</small></button>`).join('');
+ const vis=st.photos.filter(inList);
+ $('lPick').innerHTML=vis.map(p=>`<label><img alt="" src="${esc(p.thumb)}"><input type="checkbox" data-id="${esc(p.id)}" ${st.pick.has(p.id)?'checked':''} aria-label="${esc(plabel(p))}"><span>${esc(where(p))} ${p.no}</span></label>`).join('');
+ const ps=listPhotos();$('lText').textContent=ps.length?listText(st.cs,ps):'沒有選照片。';$('lShare').textContent=`分享照片（${ps.length} 張）`;
+}
+$('cList').onclick=async()=>{await loadPhotos();if(!st.photos.length){toast('還沒有照片');return}st.listSpace=st.space&&st.space!=='全部'?st.space:'全部';st.listFloor=st.floor||'全部';st.pick=new Set(st.photos.map(p=>p.id));renderList();show('vList')};
+$('lBack').onclick=()=>{renderCase();show('vCase')};
+$('lChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.listSpace=b.dataset.s;renderList()};
+$('lfChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.listFloor=b.dataset.f;renderList()};
+$('lPick').onchange=e=>{const i=e.target.closest('input');if(!i)return;i.checked?st.pick.add(i.dataset.id):st.pick.delete(i.dataset.id);renderList()};
+$('lAll').onclick=()=>{for(const p of st.photos)if(inList(p))st.pick.add(p.id);renderList()};
+$('lNone').onclick=()=>{for(const p of st.photos)if(inList(p))st.pick.delete(p.id);renderList()};
+$('lCopy').onclick=async()=>{const t=$('lText').textContent;try{await navigator.clipboard.writeText(t);toast('清單已複製，到 LINE 貼上')}catch(e){const r=document.createRange();r.selectNodeContents($('lText'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('請按「拷貝」')}};
+$('lShare').onclick=async()=>{const ps=listPhotos();if(!ps.length){toast('先選照片');return}
+ const b=$('lShare');b.disabled=true;const files=[];try{for(let i=0;i<ps.length;i++){b.textContent=`準備照片 ${i+1}／${ps.length}…`;const p=ps[i];const c=await exportPhoto(p);files.push(new File([await canvasBlob(c,.9)],`${fnSafe(st.cs.name)}_${fnSafe(where(p))}_照片${p.no}.jpg`,{type:'image/jpeg'}))}}catch(e){toast('準備照片失敗：'+e.message)}finally{b.disabled=false;renderList()}
+ if(files.length){const sc=[st.listFloor,st.listSpace].filter(x=>x&&x!=='全部');await offerFiles(files,listText(st.cs,ps),`${st.cs.name} 現場照片`,{base:`${fnSafe(st.cs.name)}_${sc.length?sc.map(fnSafe).join('_')+'_':''}現場照片_${today()}`,line:ps.map(p=>({space:p.space||'',floor:p.floor||'',date:p.date||''}))})}};
+/* 存檔與分享：自己的網址用手機的分享選單；在 Claude 裡用 Claude 的存檔（iPhone 的 Claude App 會跳出分享選單） */
+let DL=null;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DL=d||null}).catch(()=>{})}catch(e){}
+async function dlSave(f){try{await DL.save({filename:f.name,data:f});return true}catch(e){const c=e&&e.code;
+ if(c==='declined')return false;if(c==='rate_limited'){toast('上一個還在等你確定，稍等一下再按');return false}
+ if(c==='host_unavailable'){toast('這個 App 不能存檔，請改用瀏覽器打開這頁',4000);return false}
+ toast('沒有存成功：'+((e&&e.message)||c||'不明原因'),4000);return false}}
+/* 一次交出多張：PDF（第一頁是尺寸清單，一張照片一頁）或 zip（原樣 JPG 加清單文字檔） */
+const enc=new TextEncoder();
+function jpegInfo(u){let i=2;while(i<u.length){if(u[i]!==0xFF){i++;continue}const m=u[i+1];const L=(u[i+2]<<8)|u[i+3];if((m>=0xC0&&m<=0xCF)&&m!==0xC4&&m!==0xC8&&m!==0xCC)return{h:(u[i+5]<<8)|u[i+6],w:(u[i+7]<<8)|u[i+8],c:u[i+9]};i+=2+L}throw new Error('讀不到照片大小')}
+function textPages(title,text){const W=1240,H=1754,M=90,fs=32,lh=fs*1.55,F=w=>`${w} ${fs}px -apple-system,"PingFang TC","Noto Sans TC",sans-serif`;
+ const meas=document.createElement('canvas').getContext('2d');meas.font=F(500);const lines=[];
+ for(const raw of String(text).split('\n')){if(!raw){lines.push('');continue}let cur='';for(const ch of raw){if(meas.measureText(cur+ch).width>W-2*M){lines.push(cur);cur='  '+ch}else cur+=ch}lines.push(cur)}
+ const per=Math.floor((H-2*M-80)/lh),pages=[];
+ for(let k=0;k<Math.max(1,lines.length);k+=per){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#ffc21a';x.fillRect(0,0,W,26);
+  x.fillStyle='#17181a';x.textBaseline='top';x.font=`800 44px -apple-system,"PingFang TC","Noto Sans TC",sans-serif`;x.fillText(title+(k?'（續）':''),M,M-20);x.font=F(500);
+  lines.slice(k,k+per).forEach((l,r)=>{x.font=F(/^(【|＝＝)/.test(l)?800:500);x.fillText(l,M,M+70+r*lh)});pages.push(c)}
+ return pages}
+async function makePdf(name,title,text,files){
+ const imgs=[];for(const c of textPages(title,text))imgs.push(new Uint8Array(await (await canvasBlob(c,.9)).arrayBuffer()));
+ for(const f of files)imgs.push(new Uint8Array(await f.arrayBuffer()));
+ const parts=[],off=[];let len=0;const add=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);len+=u.length};const obj=(n,body)=>{off[n]=len;add(`${n} 0 obj\n`);body();add('\nendobj\n')};
+ add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'.replace(/[\xE2\xE3\xCF\xD3]/g,'A'));
+ const N=imgs.length,kids=[];for(let k=0;k<N;k++)kids.push(`${3+k*3} 0 R`);
+ obj(1,()=>add('<</Type/Catalog/Pages 2 0 R>>'));obj(2,()=>add(`<</Type/Pages/Kids[${kids.join(' ')}]/Count ${N}>>`));
+ imgs.forEach((u,k)=>{const I=jpegInfo(u),s=842/Math.max(I.w,I.h),pw=Math.round(I.w*s*100)/100,ph=Math.round(I.h*s*100)/100,b=3+k*3;
+  obj(b,()=>add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</Im0 ${b+2} 0 R>>>>/Contents ${b+1} 0 R>>`));
+  const cs=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;obj(b+1,()=>add(`<</Length ${cs.length}>>stream\n${cs}\nendstream`));
+  obj(b+2,()=>{add(`<</Type/XObject/Subtype/Image/Width ${I.w}/Height ${I.h}/ColorSpace/${I.c===1?'DeviceGray':'DeviceRGB'}/BitsPerComponent 8/Filter/DCTDecode/Length ${u.length}>>stream\n`);add(u);add('\nendstream')})});
+ const xref=len,total=2+N*3;let t=`xref\n0 ${total+1}\n0000000000 65535 f \n`;for(let n=1;n<=total;n++)t+=String(off[n]).padStart(10,'0')+' 00000 n \n';
+ add(t+`trailer\n<</Size ${total+1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`);
+ return new File(parts,name,{type:'application/pdf'})}
+let CRCT=null;function crc32(u){if(!CRCT){CRCT=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CRCT[n]=c>>>0}}let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+async function makeZip(name,entries){const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+ const parts=[],cen=[];let off=0;
+ for(const e of entries){const data=ArrayBuffer.isView(e.data)?new Uint8Array(e.data.buffer,e.data.byteOffset,e.data.byteLength):new Uint8Array(await e.data.arrayBuffer());const fn=enc.encode(e.name),crc=crc32(data);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,fn.length,true);h.setUint16(28,0,true);
+  parts.push(new Uint8Array(h.buffer),fn,data);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,fn.length,true);c.setUint32(42,off,true);
+  cen.push(new Uint8Array(c.buffer),fn);off+=30+fn.length+data.length}
+ const cs=cen.reduce((a,u)=>a+u.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,entries.length,true);e.setUint16(10,entries.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new File([...parts,...cen,new Uint8Array(e.buffer)],name,{type:'application/zip'})}
+
+/* 交出一個檔案：在 Claude 裡用 Claude 的存檔；自己的網址用手機分享選單；都不行就下載 */
+async function deliver(f){
+ if(DL)return dlSave(f);
+ if(navigator.canShare&&navigator.share){let okS=false;try{okS=navigator.canShare({files:[f]})}catch(e){}if(okS){try{await navigator.share({files:[f],title:f.name});return true}catch(e){if(e.name==='AbortError')return false}}}
+ const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('已下載：'+f.name);return true}
+
+/* ---------- LINE 施工照機器人：分類跟機器人的 分類清單.csv 一樣（改了機器人的分類表，這裡也要一起改） ---------- */
+const BOT_WORK=['水電','泥作','木作','油漆','空調','系統櫃','玻璃鐵件','清潔','拆除','其他'];
+const BOT_STAGE=['施工前','施工中','完成','封板前','驗收','問題'];
+const BOT_SPACE=[['客廳','客廳'],['餐廳','餐廳'],['廚房','廚房'],['主臥','主臥,主臥室'],['次臥','次臥,小孩房,客房'],['主浴','主浴,主衛,主臥浴室'],['浴室','浴室,衛浴,廁所,客浴'],['陽台','陽台,工作陽台,後陽台,前陽台'],['玄關','玄關'],['書房','書房'],['走道','走道,走廊'],['全室','全室,全區,整間']];
+const botNorm=s=>String(s||'').replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/　/g,' ').replace(/#/g,' ').replace(/\s+/g,' ').trim();
+/* 機器人預設會把這個空間名稱認成哪個空間（跟機器人一樣：關鍵字越長越優先）；認不得回 null */
+function botSpace(name){const t=botNorm(name);let best=null;for(const [n,keys] of BOT_SPACE)for(const k of keys.split(',')){const i=t.indexOf(k);if(i<0)continue;const sc=k.length*1000-i;if(!best||sc>best.sc)best={sc,n}}return best&&best.n}
+let BOTSEL={};try{BOTSEL=JSON.parse(localStorage.getItem('genba-line')||'{}')||{}}catch(e){}
+function botTag(g){const md=g.date&&g.date!==today()?' '+(+g.date.slice(5,7))+'/'+(+g.date.slice(8,10)):'';return '#'+[BOTSEL.w,g.space,BOTSEL.s].filter(Boolean).join(' ')+md}
+/* 同一個空間、同一天的照片分成一批（機器人的標籤是一個人 30 分鐘內通用，所以一批只能一個空間） */
+function botGroups(line){const m=new Map();line.forEach((x,k)=>{const key=[x.floor||'',x.space||'',x.date||''].join('|');if(!m.has(key))m.set(key,{floor:x.floor||'',space:x.space||'',date:x.date||'',idx:[]});m.get(key).idx.push(k)});return [...m.values()]}
+async function copyText(t,inp){try{await navigator.clipboard.writeText(t);return true}catch(e){if(inp){inp.focus();inp.select();try{inp.setSelectionRange(0,t.length)}catch(_){}}return false}}
+async function offerFiles(files,text,title,opts={}){
+ const shareOK=!!(navigator.canShare&&navigator.share&&(()=>{try{return navigator.canShare({files})}catch(e){return false}})());
+ const urls=files.map(f=>URL.createObjectURL(f));const isImg=files.every(f=>f.type.startsWith('image/'));const n=files.length;const many=isImg&&n>1&&opts.base;
+ const can=shareOK&&(!DL||many);
+ const short=f=>f.name.replace(/\.[a-z]+$/i,'').split('_').slice(1).join(' ')||f.name;
+ const G=opts.line&&isImg&&opts.line.length===n?botGroups(opts.line):null;
+ const bChips=(arr,id,cur)=>`<div class="chips" id="${id}">`+arr.map(x=>`<button type="button" class="chip" data-v="${esc(x)}" aria-pressed="${x===cur}">${esc(x)}</button>`).join('')+'</div>';
+ const bWarn=(g,t)=>{const w=[];if(!BOTSEL.w)w.push('還沒選工項，這批會進「未分類」。');
+  const sp=g.space?botSpace(g.space):null;if(g.space&&!sp)w.push(`機器人預設不認得「${esc(g.space)}」。要在機器人試算表「群組」頁的「這案的空間名稱」加上它，不然這批會沿用你上一次標的空間。`);else if(sp&&sp!==botNorm(g.space))w.push(`機器人會把「${esc(g.space)}」記成「${esc(sp)}」。`);
+  if(botNorm(t).length>30)w.push('標籤超過 30 字，機器人不會當成標籤，請把空間名稱改短。');return w.map(x=>`<p class="note">⚠︎ ${x}</p>`).join('')};
+ const bGroupHTML=()=>G.map((g,i)=>{const t=botTag(g);return `<div class="bg"><b>${esc([g.floor,g.space||'沒分空間'].filter(Boolean).join(' '))}</b> <small>${esc(g.date)}・${g.idx.length} 張</small><input class="bt" readonly value="${esc(t)}" aria-label="標籤"><div class="acts"><button class="btn" type="button" data-bc="${i}">1 複製標籤</button>${shareOK?`<button class="btn pri" type="button" data-bs="${i}">2 分享這 ${g.idx.length} 張</button>`:''}</div>${bWarn(g,t)}</div>`}).join('');
+ let body='',ok=false;const tip=isImg?'<p class="note">傳 LINE 時選「原始畫質」，數字比較清楚。</p>':'';
+ if(G)body+=`<h3>傳到 LINE 施工照群組（機器人整理）</h3><p class="note">機器人看「標籤」把照片分到 施工照／案名／工項。每一批：先在群組貼上標籤送出，再分享照片。順序反了也可以，30 分鐘內它會往回套到你還沒標工項的照片。</p>`+
+  (G.length>1?`<p class="note">這次有 ${G.length} 批（不同空間或不同天要分開傳，因為一行標籤會套到你 30 分鐘內傳的所有照片）。</p>`:'')+(G.some(g=>g.floor)?'<p class="note">機器人不分樓層，樓層只會留在照片下方的資訊條。</p>':'')+
+  `<p class="note">工項</p>${bChips(BOT_WORK,'bW',BOTSEL.w)}<p class="note">階段</p>${bChips(BOT_STAGE,'bS',BOTSEL.s)}<div id="bG" class="list"></div>`+
+  (shareOK?'':`<p class="warn">這裡不能一次分享多張照片。用加到主畫面的那一份就可以；在這裡請先複製標籤貼到群組，再用下面「一張一張存」，到 LINE 一次選好送出。</p>`);
+ if(many){body+=`<h3>${G?'給業主或自己留存：':''}一次交出全部 ${n} 張</h3><div class="list">`+(can?`<button class="btn pri" type="button" id="oShare">一次分享 ${n} 張照片（LINE 一次收到）</button>`:'')+
+  `<button class="btn${can?'':' pri'}" type="button" id="oPdf">做成一個 PDF（第一頁是尺寸清單，一頁一張）</button><button class="btn" type="button" id="oZip">打包成 zip（存到雲端硬碟或電腦用）</button></div>`+tip+
+  `<p class="note">PDF 用 LINE 傳是「檔案」，畫質不會被壓；LINE 的檔案放久了可能下載不到，正式紀錄請另存雲端硬碟。</p>`+(G?'<p class="note">施工照機器人只存照片和影片，PDF、zip 傳進群組不會被存。</p>':'')}
+ else if(can)body+=`<div class="acts"><button class="btn pri" type="button" id="oShare">打開分享（LINE、存到相簿）</button></div>`+tip;
+ if(!can||many){
+  if(DL){body+=(many?`<h3>或一張一張存</h3>`:`<p>按下去後會先問你要不要存。用 iPhone 的 Claude App 會跳出分享選單，可以選 LINE 或「儲存影像」。</p>`+tip);
+   if(n===1)body+=`<div class="acts"><button class="btn pri" type="button" data-save="0">存下來／分享</button></div>`;
+   else body+=`<div class="acts"><button class="btn" type="button" id="oAll">一張一張存（共 ${n} 張）</button></div><div class="mg">${files.map((f,k)=>`<div class="r"><span>${esc(short(f))}</span><button type="button" data-save="${k}">存</button></div>`).join('')}</div>`}
+  else if(!can){body+=`<p class="warn">這裡不能直接分享。${isImg?'長按下面的照片，選「儲存到照片」或「分享」。':''}</p>`+(!isImg?`<div class="acts"><a class="btn pri" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${urls[0]}" download="${esc(files[0].name)}">下載檔案</a></div>`:'')}}
+ if(isImg&&!can&&!DL)body+=`<div class="saved">${urls.map((u,k)=>`<img src="${u}" alt="${esc(files[k].name)}">`).join('')}</div>`;
+ let okAll=false;
+ await sheet(`<h2>${esc(title)}</h2><p>${n} 個檔案準備好了。</p>${body}<div class="acts"><button class="btn" type="button" data-x>關閉</button></div>`,(el,close)=>{
+  if(G){const rG=()=>{el.querySelector('#bG').innerHTML=bGroupHTML()};rG();
+   const pick=(id,key)=>{el.querySelector('#'+id).onclick=e=>{const b=e.target.closest('.chip');if(!b)return;BOTSEL[key]=BOTSEL[key]===b.dataset.v?'':b.dataset.v;try{localStorage.setItem('genba-line',JSON.stringify(BOTSEL))}catch(_){}el.querySelectorAll('#'+id+' .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.v===BOTSEL[key]));rG()}};pick('bW','w');pick('bS','s');
+   el.querySelector('#bG').onclick=async e=>{const c=e.target.closest('[data-bc]'),sb=e.target.closest('[data-bs]');
+    if(c){const g=G[+c.dataset.bc];if(await copyText(botTag(g),c.closest('.bg').querySelector('.bt'))){c.textContent='已複製 ✓ 去群組貼上送出';toast('標籤已複製')}else toast('請按「拷貝」，再到群組貼上',3000)}
+    if(sb){const fs=G[+sb.dataset.bs].idx.map(k=>files[k]);try{await navigator.share({files:fs});ok=true;sb.textContent=`已分享 ${fs.length} 張 ✓`}catch(er){if(er.name!=='AbortError')toast('這裡不能一次分享多張，請用「一張一張存」',4000)}}}}
+  const s=el.querySelector('#oShare');if(s)s.onclick=async()=>{try{await navigator.share({files,title});ok=true;close(true)}catch(e){if(e.name==='AbortError')return;if(many){s.hidden=true;el.querySelector('#oPdf').classList.add('pri');toast('這裡不能一次分享多張，請改用 PDF 或 zip',4000)}else toast('分享沒有完成：'+e.message,4000)}};
+  const busy=async(b,label,fn)=>{const t=b.textContent;b.disabled=true;b.textContent=label;try{const f=await fn();b.textContent=t;if(await deliver(f)){ok=true;b.textContent='已交出 ✓ '+f.name.slice(-30)}}catch(e){b.textContent=t;toast('做不出來：'+e.message,4000)}finally{b.disabled=false}};
+  const P=el.querySelector('#oPdf');if(P)P.onclick=()=>busy(P,'做 PDF 中…',()=>makePdf(opts.base+'.pdf',title,text,files));
+  const Z=el.querySelector('#oZip');if(Z)Z.onclick=()=>busy(Z,'打包中…',()=>makeZip(opts.base+'.zip',[...files.map(f=>({name:f.name,data:f})),{name:'尺寸清單.txt',data:enc.encode(text)}]));
+  const mark=k=>{const b=el.querySelector(`[data-save="${k}"]`);if(b){b.textContent=n===1?'已存 ✓（可以再按一次）':'已存 ✓'}};
+  el.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const k=+b.dataset.save;if(await dlSave(files[k])){ok=true;mark(k);toast('已存')}});
+  const a=el.querySelector('#oAll');if(a)a.onclick=async()=>{a.disabled=true;let ok=0;for(let k=0;k<n;k++){a.textContent=`存第 ${k+1}／${n} 張…`;if(!(await dlSave(files[k])))break;mark(k);ok++}if(ok)okAll=true;a.disabled=false;a.textContent=ok===n?`全部存好了（${n} 張）`:`存了 ${ok} 張，按下面單張的「存」繼續`}});
+ urls.forEach(u=>URL.revokeObjectURL(u));
+ return ok||okAll;
+}
+
+/* ---------- backup ---------- */
+const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
+$('cBackup').onclick=async()=>{await loadPhotos();if(!st.photos.length){toast('還沒有照片');return}
+ const b=$('cBackup');b.disabled=true;b.textContent='準備備份…';
+ try{const photos=[];for(const p of st.photos){const bl=await get('blobs',p.id);const {thumb,...meta}=p;photos.push({...meta,img:b64(bl.img)})}
+  const data={kind:'現場照片標示備份',ver:1,saved:today()+' '+hm(),case:st.cs,photos};
+  const f=new File([JSON.stringify(data)],`${fnSafe(st.cs.name)}_照片備份_${today()}.json`,{type:'application/json'});
+  if(await offerFiles([f],'',`備份「${st.cs.name}」`)){st.cs.backup={at:Date.now(),n:st.photos.length};await put('cases',st.cs);renderCase()}
+ }catch(e){toast('備份失敗：'+e.message)}finally{b.disabled=false;b.textContent='備份這個案子'}};
+$('hRestore').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{const f=i.files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());if(d.kind!=='現場照片標示備份'||!d.case||!Array.isArray(d.photos))throw new Error('這不是照片標示的備份檔');
+  const exist=await get('cases',d.case.id);let cs={floors:[],...d.case};
+  if(exist){const k=await menu(`手機裡已經有「${exist.name}」`,[['另外存成一個新案子'],['覆蓋手機裡的這個案子',1]]);if(k==null)return;if(k===0){cs.id=uid();cs.name=cs.name+'（還原）'}else{const old=await photosOf(exist.id);for(const p of old){await del('photos',p.id);await del('blobs',p.id)}}}
+  toast('還原中…',60000);cs.used=Date.now();await put('cases',cs);
+  for(const q of d.photos){const {img,...p}=q;p.caseId=cs.id;if(cs.id!==d.case.id)p.id=uid();const buf=unb64(img);await put('blobs',{id:p.id,img:buf,orig:buf,otype:'image/jpeg',oname:''});st.cs=cs;p.thumb='';imgCache.delete(p.id);p.thumb=await makeThumb(p);await put('photos',p)}
+  toast(`已還原 ${d.photos.length} 張照片`);st.space=null;st.floor='全部';openCase(cs.id);
+ }catch(e){toast('還原失敗：'+e.message,4000)}};i.click()};
+
+/* ---------- start ---------- */
+(async()=>{await openDB();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}await home();
+ if('serviceWorker' in navigator&&location.protocol==='https:'){try{await navigator.serviceWorker.register('sw.js')}catch(e){}}
+})();
+}
+</script>
+</body>
+</html>
