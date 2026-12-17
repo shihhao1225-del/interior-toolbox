@@ -53,6 +53,24 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #2
 .floors{padding-bottom:0}
 .floors .chip{border-radius:10px;font-size:16px}
 .floors .chip[aria-pressed=true]{background:var(--tape);color:var(--tapeInk);border-color:var(--tape)}
+.huge{display:block;width:100%;min-height:64px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font-size:21px;font-weight:800;padding:6px 12px;line-height:1.25}
+.huge:disabled{opacity:.5}.huge.ghost{background:var(--card);color:var(--ink);border:2px solid var(--line);font-size:18px;min-height:54px}
+.sendbar{position:sticky;bottom:0;z-index:4;background:var(--bg);padding:10px calc(14px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl));border-top:2px solid var(--line)}
+.step{font-size:19px;font-weight:800;margin:14px 0 6px}
+.tip{font-size:16px;color:var(--soft);margin:8px 0 0;line-height:1.5}
+.done{font-size:22px;font-weight:800;color:#1f9d55;margin:2px 0 4px}
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.sgrid button{position:relative;border:4px solid var(--line);border-radius:12px;padding:0;overflow:hidden;aspect-ratio:4/3;background:var(--line)}
+.sgrid button[aria-pressed=true]{border-color:#1f9d55}
+.sgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.sgrid button[aria-pressed=false] img{opacity:.35}
+.sgrid .ck{position:absolute;top:6px;left:6px;width:38px;height:38px;border-radius:50%;background:#1f9d55;color:#fff;font-size:24px;font-weight:900;display:grid;place-items:center}
+.sgrid button[aria-pressed=false] .ck{background:rgba(255,255,255,.9);color:transparent;border:3px solid #777}
+.sgrid .lb{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.62);color:#fff;font-size:15px;font-weight:700;padding:4px 8px;text-align:left}
+.btn.other{width:100%;margin:16px 0 8px;font-size:16px}
+.eSend{background:#1f9d55!important;color:#fff!important;font-weight:800!important}
+.help{border:2px solid #e3a21a;background:light-dark(#fff1d6,#3a2c10);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:16px;line-height:1.55}
+.help b{font-size:18px}.help ol{margin:6px 0 0;padding-left:22px}.help li{margin:4px 0}
 .lineB{margin-top:12px;border:2px solid var(--line);border-radius:12px;padding:10px 12px}.lineB summary{font-weight:800;font-size:16px;cursor:pointer}
 .bg{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}.bg b{font-size:17px}.bg small{color:var(--soft);font-weight:600}.bg .bt{display:block;width:100%;box-sizing:border-box;font-size:17px;font-weight:700;margin:8px 0 0;padding:8px 10px;border-radius:9px;border:2px solid var(--line);background:var(--card);color:inherit}
 .mg{display:grid;gap:8px;margin-top:6px}
@@ -138,8 +156,9 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #2
 <div id="progress" class="note" hidden></div>
 <div class="grid" id="grid"></div>
 <div id="bkNote"></div>
-<div class="foot"><button class="btn pri" type="button" id="cList">尺寸清單與分享</button><button class="btn" type="button" id="cBackup">備份這個案子</button></div>
+<div class="foot"><button class="btn" type="button" id="cList">尺寸清單（文字）</button><button class="btn" type="button" id="cBackup">備份這個案子</button></div>
 </div>
+<div class="sendbar"><button class="huge" type="button" id="cSend">傳照片（LINE、存相簿）</button></div>
 </div>
 
 <div id="vList" class="view" hidden>
@@ -148,15 +167,29 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #2
 <div class="chips floors" id="lfChips" role="group" aria-label="要列的樓層"></div>
 <div class="chips" id="lChips" role="group" aria-label="要列的空間"></div>
 <div class="out" id="lText"></div>
-<div class="foot"><button class="btn" type="button" id="lCopy">複製清單</button><button class="btn pri" type="button" id="lShare">分享照片</button></div>
-<p class="note">傳 LINE：先按「分享照片」選 LINE 傳照片，再按「複製清單」到 LINE 貼上。分享時也可以選「儲存影像」存進相簿。</p>
+<div class="foot"><button class="btn" type="button" id="lCopy">複製清單</button><button class="btn pri" type="button" id="lShare">傳這些照片</button></div>
+<p class="note">傳 LINE：先按「傳這些照片」把照片傳出去，再按「複製清單」到 LINE 貼上文字。</p>
 <div class="row" style="margin-top:6px"><button class="btn" type="button" id="lAll">全選</button><button class="btn" type="button" id="lNone">全不選</button></div>
 <div class="pick" id="lPick"></div>
 </div>
 </div>
 
+<div id="vSend" class="view" hidden>
+<div class="bar"><button type="button" id="sBack">‹ 回去</button><h1>傳照片</h1></div>
+<div class="pad">
+<div id="sWarn"></div>
+<p class="step">① 點照片，打勾的才會傳</p>
+<div class="chips floors" id="sfChips" role="group" aria-label="樓層"></div>
+<div class="chips" id="sChips" role="group" aria-label="空間"></div>
+<div class="row"><button class="btn" type="button" id="sToday">只要今天拍的</button><button class="btn" type="button" id="sAll">全部打勾</button><button class="btn" type="button" id="sNone">全部不要</button></div>
+<div class="sgrid" id="sGrid"></div>
+<button class="btn other" type="button" id="sOther">其他傳法：做成 PDF、壓縮檔、分批附標籤、一張一張存</button>
+</div>
+<div class="sendbar" id="sBar"></div>
+</div>
+
 <div id="ed" hidden>
-<div class="top"><button type="button" id="eBack" aria-label="回照片列表">‹</button><button type="button" id="ePrev" aria-label="上一張">上一張</button><b id="eTitle"></b><button type="button" id="eNext" aria-label="下一張">下一張</button><button type="button" id="eMore">更多</button></div>
+<div class="top"><button type="button" id="eBack" aria-label="回照片列表">‹</button><button type="button" id="ePrev" aria-label="上一張">上一張</button><b id="eTitle"></b><button type="button" id="eNext" aria-label="下一張">下一張</button><button type="button" id="eSend" class="eSend">傳這張</button><button type="button" id="eMore">更多</button></div>
 <div id="stage"><canvas id="cv" aria-label="照片標示畫布"></canvas><div class="hint" id="eHint"></div>
 <div class="sel" id="eSel" hidden><button type="button" id="sEdit">改</button><button type="button" id="sDel">刪除這個標示</button></div></div>
 <div class="tools" id="tools"></div>
@@ -289,14 +322,14 @@ const floorsOf=cs=>{const f=[...(cs.floors||[])];for(const p of st.photos)if(p.f
 const hasFloors=()=>floorsOf(st.cs).length>0;
 const where=p=>(p.floor?p.floor+' ':'')+p.space;
 const plabel=p=>where(p)+'・照片'+p.no;
-function show(v){for(const id of['vHome','vCase','vList'])$(id).hidden=id!==v;window.scrollTo(0,0)}
+function show(v){for(const id of['vHome','vCase','vList','vSend'])$(id).hidden=id!==v;window.scrollTo(0,0)}
 
 /* ---------- home ---------- */
 function inPreview(){try{return window.top!==window.self||!!window.claude}catch(e){return true}}
 async function home(){
  st.cases=(await all('cases')).sort((a,b)=>(b.used||0)-(a.used||0));
  const counts={},thumbs={};for(const p of await all('photos')){counts[p.caseId]=(counts[p.caseId]||0)+1;if(!thumbs[p.caseId]||p.no>thumbs[p.caseId].no)thumbs[p.caseId]=p}
- $('storeWarn').innerHTML=(S.ok?'':'<div class="warn">這個瀏覽器不能把照片存在手機裡，關掉畫面照片就不見了。請用 Safari 打開，或加到主畫面再用。</div>')+(inPreview()?'<div class="warn">這是試用的預覽頁。這裡的案子和主畫面版的不相通，也可能被清掉；真的案子請用放在自己網址、加到主畫面的版本，試完記得備份。</div>':'');
+ $('storeWarn').innerHTML=(S.ok?'':'<div class="warn">這個瀏覽器不能把照片存在手機裡，關掉畫面照片就不見了。請用 Safari 打開，或加到主畫面再用。</div>')+installHelp()+(inPreview()?'<div class="warn">這是試用的預覽頁。這裡的案子和主畫面版的不相通，也可能被清掉；真的案子請用放在自己網址、加到主畫面的版本，試完記得備份。</div>':'');
  $('caseList').innerHTML=st.cases.length?st.cases.map(c=>`<button class="case" type="button" data-id="${esc(c.id)}">${thumbs[c.id]?`<img alt="" src="${esc(thumbs[c.id].thumb)}">`:'<span class="ph"></span>'}<div><b>${esc(c.name)}</b><span>${counts[c.id]||0} 張照片・${esc(c.date||'')}</span></div><i>›</i></button>`).join(''):'<div class="empty">還沒有案子。上面輸入名稱，按新增。</div>';
  show('vHome');showUse(Object.values(counts).reduce((a,b)=>a+b,0));
 }
@@ -510,7 +543,7 @@ function renderList(){
  $('lChips').innerHTML=sp.map(s=>`<button type="button" class="chip" aria-pressed="${s===st.listSpace}" data-s="${esc(s)}">${esc(s)}<small>${s==='全部'?inF.length:cnt[s]}</small></button>`).join('');
  const vis=st.photos.filter(inList);
  $('lPick').innerHTML=vis.map(p=>`<label><img alt="" src="${esc(p.thumb)}"><input type="checkbox" data-id="${esc(p.id)}" ${st.pick.has(p.id)?'checked':''} aria-label="${esc(plabel(p))}"><span>${esc(where(p))} ${p.no}</span></label>`).join('');
- const ps=listPhotos();$('lText').textContent=ps.length?listText(st.cs,ps):'沒有選照片。';$('lShare').textContent=`分享照片（${ps.length} 張）`;
+ const ps=listPhotos();$('lText').textContent=ps.length?listText(st.cs,ps):'沒有選照片。';$('lShare').textContent=`傳這些照片（${ps.length} 張）`;
 }
 $('cList').onclick=async()=>{await loadPhotos();if(!st.photos.length){toast('還沒有照片');return}st.listSpace=st.space&&st.space!=='全部'?st.space:'全部';st.listFloor=st.floor||'全部';st.pick=new Set(st.photos.map(p=>p.id));renderList();show('vList')};
 $('lBack').onclick=()=>{renderCase();show('vCase')};
@@ -520,9 +553,69 @@ $('lPick').onchange=e=>{const i=e.target.closest('input');if(!i)return;i.checked
 $('lAll').onclick=()=>{for(const p of st.photos)if(inList(p))st.pick.add(p.id);renderList()};
 $('lNone').onclick=()=>{for(const p of st.photos)if(inList(p))st.pick.delete(p.id);renderList()};
 $('lCopy').onclick=async()=>{const t=$('lText').textContent;try{await navigator.clipboard.writeText(t);toast('清單已複製，到 LINE 貼上')}catch(e){const r=document.createRange();r.selectNodeContents($('lText'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('請按「拷貝」')}};
-$('lShare').onclick=async()=>{const ps=listPhotos();if(!ps.length){toast('先選照片');return}
- const b=$('lShare');b.disabled=true;const files=[];try{for(let i=0;i<ps.length;i++){b.textContent=`準備照片 ${i+1}／${ps.length}…`;const p=ps[i];const c=await exportPhoto(p);files.push(new File([await canvasBlob(c,.9)],`${fnSafe(st.cs.name)}_${fnSafe(where(p))}_照片${p.no}.jpg`,{type:'image/jpeg'}))}}catch(e){toast('準備照片失敗：'+e.message)}finally{b.disabled=false;renderList()}
- if(files.length){const sc=[st.listFloor,st.listSpace].filter(x=>x&&x!=='全部');await offerFiles(files,listText(st.cs,ps),`${st.cs.name} 現場照片`,{base:`${fnSafe(st.cs.name)}_${sc.length?sc.map(fnSafe).join('_')+'_':''}現場照片_${today()}`,line:ps.map(p=>({space:p.space||'',floor:p.floor||'',date:p.date||''}))})}};
+$('lShare').onclick=()=>{const ps=listPhotos();if(!ps.length){toast('先選照片');return}openSend({floor:st.listFloor,space:st.listSpace,ids:ps.map(p=>p.id)})};
+/* ---------- 傳照片：一頁、兩步、一個大按鈕 ---------- */
+const inApp=()=>/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent||'');
+function installHelp(){if(inPreview()||standalone())return '';
+ if(inApp())return `<div class="help"><b>請改用 Safari 打開這一頁</b><br>現在是在 LINE（或其他 App）裡面打開的，不能加到主畫面，也不能一次傳很多張照片。<ol><li>按右上或右下角的「⋯」</li><li>點「用 Safari 開啟」（也可能寫「在 Safari 中開啟」或「用預設瀏覽器開啟」）</li></ol></div>`;
+ let off=false;try{off=localStorage.getItem('genba-help')==='off'}catch(e){}if(off)return '';
+ return `<div class="help" id="hHelp"><b>先把這個工具放到主畫面</b><br>放到主畫面以後，工地沒訊號也能開，照片也比較不會被清掉。<ol><li>按 Safari 下方的分享鍵（方框加一個往上的箭頭；新版 iOS 要先按「⋯」）</li><li>往下滑，點「加入主畫面」</li><li>按右上角「新增」，之後都從主畫面的圖示打開</li></ol><button class="btn" type="button" id="hHelpOff" style="margin-top:8px">我放好了，不用再提醒</button></div>`}
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='hHelpOff'){try{localStorage.setItem('genba-help','off')}catch(_){}const h=$('hHelp');if(h)h.remove()}});
+
+const prep=new Map();let prepGen=0;
+const sigOf=p=>JSON.stringify([p.marks,p.note,p.no,p.space,p.floor,p.date,p.time,st.cs&&st.cs.name,unitOf(st.cs),STRIP,ZDEF]);
+const sendVis=()=>st.photos.filter(p=>(st.sFloor==='全部'||p.floor===st.sFloor)&&(st.sSpace==='全部'||p.space===st.sSpace));
+const sendList=()=>sendVis().filter(p=>st.send.has(p.id));
+const canShareFiles=()=>{try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([new Uint8Array(4)],'a.jpg',{type:'image/jpeg'})]}))}catch(e){return false}};
+async function openSend(o={}){await flush();await loadPhotos();if(!st.photos.length){toast('還沒有照片');return}
+ st.sFloor=o.floor||'全部';st.sSpace=o.space||'全部';st.sDone=0;
+ const vis=sendVis();st.send=new Set((o.ids||vis.map(p=>p.id)).filter(id=>vis.some(p=>p.id===id)));
+ renderSend();show('vSend')}
+function renderSend(){
+ const fl=floorsOf(st.cs).filter(f=>st.photos.some(p=>p.floor===f));if(st.sFloor!=='全部'&&!fl.includes(st.sFloor))st.sFloor='全部';
+ $('sfChips').innerHTML=fl.length?['全部',...fl].map(f=>`<button type="button" class="chip" aria-pressed="${f===st.sFloor}" data-f="${esc(f)}">${f==='全部'?'全部樓層':esc(f)}</button>`).join(''):'';$('sfChips').hidden=!fl.length;
+ const inF=st.photos.filter(p=>st.sFloor==='全部'||p.floor===st.sFloor);const cnt={};for(const p of inF)cnt[p.space]=(cnt[p.space]||0)+1;
+ const sp=['全部',...spacesOf(st.cs).filter(x=>cnt[x])];if(!sp.includes(st.sSpace))st.sSpace='全部';
+ $('sChips').innerHTML=sp.length>2?sp.map(x=>`<button type="button" class="chip" aria-pressed="${x===st.sSpace}" data-s="${esc(x)}">${x==='全部'?'全部空間':esc(x)}<small>${x==='全部'?inF.length:cnt[x]}</small></button>`).join(''):'';$('sChips').hidden=sp.length<=2;
+ const vis=sendVis();
+ $('sGrid').innerHTML=vis.map(p=>{const on=st.send.has(p.id);return `<button type="button" data-id="${esc(p.id)}" aria-pressed="${on}" aria-label="${esc(plabel(p))}${on?'，會傳':'，不傳'}"><img alt="" src="${esc(p.thumb||'')}"><span class="ck">✓</span><span class="lb">${esc(where(p))} ${p.no}${p.date!==today()?' ・'+esc(p.date.slice(5).replace('-','/')):''}</span></button>`}).join('');
+ $('sToday').hidden=!vis.some(p=>p.date!==today());
+ $('sWarn').innerHTML=inApp()?'<div class="warn">現在是在 LINE 裡面打開的，這裡不能一次傳照片。請按「⋯」→「用 Safari 開啟」。</div>':'';
+ renderSendBar();prepSend()}
+function renderSendBar(){const ps=sendList(),n=ps.length,bar=$('sBar');
+ if(st.sDone){bar.innerHTML=`<p class="done">✓ ${st.sSaved?'存好了':'已經交出去了'}（${st.sDone} 張）</p><p class="tip">${st.sSaved?'照片在「檔案」或「照片」App 裡，可以再從那裡傳到 LINE。':'到 LINE 看一下照片有沒有都收到。'}</p><div class="row" style="margin-top:10px"><button class="huge ghost" type="button" id="sAgain" style="flex:1">再傳別的</button><button class="huge" type="button" id="sHome" style="flex:1">回案子</button></div>`;return}
+ const ready=ps.filter(p=>{const x=prep.get(p.id);return x&&x.sig===sigOf(p)}).length;const share=canShareFiles();
+ let label,tip;
+ if(!n){label='先點上面的照片';tip='打勾的照片才會傳。'}
+ else if(ready<n){label=`準備照片中… ${ready}／${n}`;tip='照片下方會加一條案名、空間、日期。準備好就可以按。'}
+ else if(DL&&n>1&&!share){label=`存到手機（${n} 張）`;tip='在 Claude 的預覽頁裡，iPhone 一次只能存一張，會一張一張問你。正式用請用放到主畫面的那一份，可以一次傳全部。'}
+ else if(DL||share){label=`傳出去（${n} 張）`;tip='按了會跳出 iPhone 的分享畫面：點 LINE → 選群組或聊天 → 按傳送。要存到相簿就點「儲存影像」。'}
+ else{label=`存下來（${n} 張）`;tip=inApp()?'在 LINE 裡面打開不能直接傳，請先改用 Safari 開啟。':'這個瀏覽器不能直接傳到 LINE，會改成存檔。'}
+ bar.innerHTML=`<p class="step" style="margin-top:0">② 按這裡${n?'':'（還沒選照片）'}</p><button class="huge" type="button" id="sGo" ${!n||ready<n?'disabled':''}>${esc(label)}</button><p class="tip">${esc(tip)}</p>`}
+async function prepSend(){const g=++prepGen;const ps=sendList();
+ for(const p of ps){if(g!==prepGen)return;const x=prep.get(p.id),sg=sigOf(p);if(x&&x.sig===sg)continue;
+  try{const c=await exportPhoto(p);const f=new File([await canvasBlob(c,.9)],`${fnSafe(st.cs.name)}_${fnSafe(where(p))}_照片${p.no}.jpg`,{type:'image/jpeg'});if(g!==prepGen&&!sendList().some(q=>q.id===p.id))return;prep.set(p.id,{sig:sg,file:f})}catch(e){toast('有一張照片準備不了：'+e.message,4000)}
+  if(g===prepGen&&!$('vSend').hidden)renderSendBar()}}
+const sendFiles=()=>sendList().map(p=>prep.get(p.id).file);
+const sendOpts=ps=>{const sc=[st.sFloor,st.sSpace].filter(x=>x&&x!=='全部');return {base:`${fnSafe(st.cs.name)}_${sc.length?sc.map(fnSafe).join('_')+'_':''}現場照片_${today()}`,line:ps.map(p=>({space:p.space||'',floor:p.floor||'',date:p.date||''}))}};
+async function sendGo(){const ps=sendList();if(!ps.length)return;const files=sendFiles();const n=files.length;
+ const done=(saved)=>{st.sDone=n;st.sSaved=!!saved;renderSendBar()};
+ if(DL&&n===1){if(await dlSave(files[0]))done(1);return}
+ if(canShareFiles()){try{await navigator.share({files});done();return}catch(e){if(e.name==='AbortError'){toast('沒有傳出去，要傳再按一次');return}}}
+ if(DL){let k=0;for(const f of files){if(!(await dlSave(f)))break;k++;toast(`存了 ${k}／${n} 張`)}if(k===n)done(1);return}
+ if(await offerFiles(files,listText(st.cs,ps),`${st.cs.name} 現場照片`,sendOpts(ps)))done()}
+$('sBar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='sGo')sendGo();if(b.id==='sAgain'){st.sDone=0;renderSendBar()}if(b.id==='sHome'){renderCase();show('vCase')}};
+$('sGrid').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;const id=b.dataset.id;st.send.has(id)?st.send.delete(id):st.send.add(id);st.sDone=0;renderSend()};
+$('sfChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.sFloor=b.dataset.f;st.sSpace='全部';st.send=new Set(sendVis().map(p=>p.id));st.sDone=0;renderSend()};
+$('sChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.sSpace=b.dataset.s;st.send=new Set(sendVis().map(p=>p.id));st.sDone=0;renderSend()};
+$('sAll').onclick=()=>{st.send=new Set(sendVis().map(p=>p.id));st.sDone=0;renderSend()};
+$('sNone').onclick=()=>{st.send=new Set();st.sDone=0;renderSend()};
+$('sToday').onclick=()=>{st.send=new Set(sendVis().filter(p=>p.date===today()).map(p=>p.id));st.sDone=0;renderSend()};
+$('sOther').onclick=async()=>{const ps=sendList();if(!ps.length){toast('先點照片選要傳的');return}const b=$('sOther'),t=b.textContent;b.disabled=true;b.textContent='準備照片中…';try{await prepSend()}finally{b.disabled=false;b.textContent=t}
+ if(sendList().some(p=>!prep.get(p.id)))return;if(await offerFiles(sendFiles(),listText(st.cs,ps),`${st.cs.name} 現場照片`,sendOpts(ps))){st.sDone=ps.length;renderSendBar()}};
+$('sBack').onclick=()=>{prepGen++;renderCase();show('vCase')};
+$('cSend').onclick=()=>openSend({floor:st.floor&&st.floor!=='全部'?st.floor:'全部',space:st.space&&st.space!=='全部'?st.space:'全部'});
+$('eSend').onclick=async()=>{const p=ed.p;await closeEditor();openSend({floor:p.floor||'全部',space:p.space||'全部',ids:[p.id]})};
 /* 存檔與分享：自己的網址用手機的分享選單；在 Claude 裡用 Claude 的存檔（iPhone 的 Claude App 會跳出分享選單） */
 let DL=null;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DL=d||null}).catch(()=>{})}catch(e){}
 async function dlSave(f){try{await DL.save({filename:f.name,data:f});return true}catch(e){const c=e&&e.code;
