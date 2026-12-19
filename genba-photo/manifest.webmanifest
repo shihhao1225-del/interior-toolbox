@@ -1,6 +1,8 @@
 {
+  "id": "./",
   "name": "現場照片標示",
   "short_name": "照片標示",
+  "description": "工地現場拍照、畫尺寸標示，傳到 LINE。iPhone 和安卓都能用。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,6 +11,8 @@
   "lang": "zh-Hant",
   "icons": [
     {"src": "icon-180.png", "sizes": "180x180", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }
